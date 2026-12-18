@@ -83,6 +83,18 @@
       }
 
       .sidebar-title { font-weight: 700; font-size: 15px; line-height: 1.3; }
+      .overview-link {
+        display: flex; align-items: center; gap: 10px; margin: -8px 0 18px; padding: 9px 12px;
+        border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft);
+        color: var(--text); text-decoration: none; font-size: 13px;
+      }
+      .overview-link:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: none; }
+      .overview-link .ov-icon {
+        flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--accent); color: var(--on-accent); font-size: 10px;
+      }
+      .overview-link strong { display: block; color: var(--accent); font-size: 13px; }
+      .overview-link small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
       .sidebar-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 24px; }
 
       .progress-track {
@@ -718,6 +730,11 @@
             <div class="sidebar-subtitle">From neurons to agents</div>
           </div>
         </div>
+
+        <a class="overview-link" href="overview.html">
+          <span class="ov-icon">▶</span>
+          <span><strong>Animated overview</strong><small>Neuron to agent in 9 steps</small></span>
+        </a>
 
         <div class="progress-track">
           <div class="progress-fill" id="progressFill"></div>
