@@ -23,7 +23,6 @@
     <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/highlight.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/languages/python.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/languages/json.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
     <style>
       /* Color tokens (base palette + accent, dark & light) live in ../theme.js,
          applied to :root before first paint. See data-theme-name on <html>. */
@@ -136,17 +135,6 @@
       }
       .nav-link.active .nav-num { background: var(--accent); color: var(--on-accent); }
 
-      .back-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-bottom: 16px;
-        padding: 6px 8px;
-        border-radius: 6px;
-      }
-      .back-link:hover { color: var(--accent); text-decoration: none; background: var(--bg-elev-2); }
 
       .main { padding: 48px 64px 96px; max-width: 980px; margin: 0 auto; width: 100%; }
 
@@ -540,111 +528,178 @@
       }
       .quiz-reset:hover { color: var(--text); border-color: var(--accent); }
 
-      /* ---------- LLM tutorial: interactive widgets ---------- */
-      .widget {
+      .flow-steps { list-style: none; padding: 0; margin: 18px 0 26px; display: flex; flex-wrap: wrap; gap: 10px 0; counter-reset: fs; }
+      .flow-steps li { display: flex; align-items: center; margin: 0; counter-increment: fs; }
+      .flow-steps li + li::before { content: '→'; color: var(--text-muted); margin: 0 8px; }
+      .flow-steps a, .flow-steps span {
+        display: inline-block; padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+        background: var(--bg-elev); border: 1px solid var(--border); color: var(--text); text-decoration: none;
+      }
+      .flow-steps a:hover { border-color: var(--accent); background: var(--accent-soft); }
+      .flow-steps li:last-child a, .flow-steps li:last-child span { border-color: var(--accent); color: var(--accent); }
+
+      /* ---------- Animated scenes (scenes/*.js) ----------
+         One color meaning everywhere: --pos (accent) = positive / chosen,
+         --neg (blue) = negative, --grad (violet) = gradients, --node = zero. */
+      .scene {
+        --pos: var(--accent);
+        --neg: #4dabf7;
+        --grad: #b197fc;
+        --node: var(--bg-elev-2);
         background: var(--bg-elev);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 20px 22px;
-        margin: 18px 0 26px;
+        border-radius: 14px;
+        margin: 22px 0 30px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
       }
-      .widget-title {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--accent);
-        margin-bottom: 14px;
+      [data-theme="light"] .scene { --neg: #1971c2; --grad: #7048e8; }
+      .scene-head {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 12px 18px; border-bottom: 1px solid var(--border);
       }
-      .widget-row { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin: 8px 0; }
-      .widget label { font-size: 13px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
-      .widget input[type="range"] { accent-color: var(--accent); width: 130px; }
-      .widget input[type="text"] {
-        width: 100%;
-        background: var(--bg);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 10px 12px;
-        font: inherit;
-        font-size: 14px;
+      .scene-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+      .scene-phase { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+      .scene-stage { padding: 16px 18px 8px; background: var(--bg); }
+      .scene-stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+      .scene-controls { padding: 10px 18px 0; }
+      .scene-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 18px; }
+      .scene-speed { margin-left: auto; display: inline-flex; gap: 4px; }
+      .scene-say {
+        margin: 0; padding: 12px 18px 14px; min-height: 3.4em;
+        font-size: 15px; line-height: 1.55; color: var(--text);
+        border-top: 1px solid var(--border);
       }
-      .widget input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-      .widget .val { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text); min-width: 42px; display: inline-block; }
-      .widget .out {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
-        color: var(--text);
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 10px 12px;
-        margin-top: 10px;
-        line-height: 1.7;
+      .scene-say strong { color: var(--accent); }
+      .scene-say code { font-size: 13px; }
+      .scene-legend, .scene-note { padding: 0 18px 12px; font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+      .scene-note { display: block; }
+      .lg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+      .lg.pos, .lg.acc { --c: var(--pos); } .lg.neg { --c: var(--neg); } .lg.grad { --c: var(--grad); }
+      .lg.c1 { --c: #4dabf7; } .lg.c2 { --c: #51cf66; } .lg.c3 { --c: #fcc419; }
+      .sbtn {
+        background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
+        border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
       }
-      .widget .out strong { color: var(--accent); }
-      .widget-note { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
-      .wbtn {
-        background: var(--accent-soft);
-        color: var(--accent);
-        border: 1px solid var(--accent);
-        border-radius: 8px;
-        padding: 6px 14px;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
+      .sbtn:hover { background: var(--accent); color: var(--on-accent); }
+      .sbtn.ghost { background: transparent; border-color: var(--border); color: var(--text-dim); font-weight: 500; }
+      .sbtn.ghost:hover, .sbtn.ghost.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+      .ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 22px; }
+      .ctl-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+      .scene label { font-size: 13px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+      .scene input[type="range"] { accent-color: var(--accent); width: 120px; }
+      .scene select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 13px; }
+      .scene .val { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text); min-width: 36px; }
+      .preset-label { font-size: 12px; color: var(--text-muted); }
+      .scene-input {
+        width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px;
       }
-      .wbtn:hover { background: var(--accent); color: var(--on-accent); }
-      .wbtn.ghost { background: transparent; border-color: var(--border); color: var(--text-dim); }
-      .wbtn.ghost:hover { border-color: var(--accent); color: var(--text); }
-      .widget svg { display: block; width: 100%; height: auto; }
-      .widget svg text { font-family: 'JetBrains Mono', monospace; }
-
-      .tok-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+      .scene-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .tok-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 2px; }
       .tok-chip {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
-        padding: 4px 6px 2px;
-        border-radius: 5px;
-        color: #111;
-        white-space: pre;
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        line-height: 1.2;
+        font-family: 'JetBrains Mono', monospace; font-size: 13px; padding: 4px 7px 2px; border-radius: 6px;
+        color: var(--text); white-space: pre; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2;
+        border: 1px solid color-mix(in srgb, var(--pos) 50%, transparent);
       }
-      .tok-chip small { font-size: 9px; opacity: 0.7; }
-
-      .attn-words { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
-      .attn-word {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 14px;
-        padding: 6px 9px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-        cursor: pointer;
-        position: relative;
+      .tok-chip small { font-size: 9px; color: var(--text-muted); }
+      .tok-chip.c0 { background: color-mix(in srgb, var(--pos) 30%, transparent); }
+      .tok-chip.c1 { background: color-mix(in srgb, var(--neg) 25%, transparent); border-color: color-mix(in srgb, var(--neg) 50%, transparent); }
+      .tok-chip.c2 { background: color-mix(in srgb, var(--grad) 25%, transparent); border-color: color-mix(in srgb, var(--grad) 50%, transparent); }
+      .tok-chip.c3 { background: color-mix(in srgb, var(--pos) 15%, transparent); }
+      .tok-chip.c4 { background: color-mix(in srgb, var(--neg) 12%, transparent); border-color: color-mix(in srgb, var(--neg) 50%, transparent); }
+      .tok-chip.c5 { background: color-mix(in srgb, var(--grad) 12%, transparent); border-color: color-mix(in srgb, var(--grad) 50%, transparent); }
+      .transcript {
+        list-style: none; margin: 0; padding: 8px 10px; max-height: 150px; overflow-y: auto;
+        background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: 12px;
       }
-      .attn-word.query { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .attn-word .w { display: block; font-size: 9px; color: var(--text-muted); text-align: center; }
+      .transcript:empty::before { content: 'Transcript appears here.'; color: var(--text-muted); }
+      .transcript li { margin: 3px 0; display: flex; gap: 10px; align-items: baseline; }
+      .transcript code { font-size: 12px; background: none; padding: 0; color: var(--text); }
+      .tr-who { flex: 0 0 64px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+      .tr-user .tr-who { color: #51cf66; } .tr-harness .tr-who { color: var(--text-dim); }
+      .tr-model .tr-who { color: var(--pos); } .tr-tool .tr-who { color: var(--neg); }
 
-      .bars { margin-top: 12px; }
-      .bar-row { display: grid; grid-template-columns: 70px 1fr 60px; gap: 10px; align-items: center; margin: 4px 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
-      .bar-row .lbl { color: var(--text); text-align: right; }
-      .bar-row .num { color: var(--text-dim); }
-      .bar-track { height: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-      .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); transition: width 0.25s ease; }
-      .bar-row.picked .lbl { color: var(--accent); font-weight: 700; }
-      .gen-text { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--text); }
-      .gen-text em { color: var(--accent); font-style: normal; font-weight: 700; }
-
-      .ctx-bar { display: flex; height: 38px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
-      .ctx-bar div { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; padding: 0 4px; }
-      .ctx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-dim); }
-      .ctx-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+      /* SVG vocabulary shared by all scenes */
+      .scene svg text { font-family: 'Inter', sans-serif; fill: var(--text); font-size: 13px; }
+      .scene svg .sc-mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+      .scene svg .sc-mono15 { font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+      .scene svg .sc-big { font-size: 16px; font-weight: 700; }
+      .scene svg .sc-cap { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; fill: var(--text-dim); }
+      .scene svg .sc-lbl { font-size: 12px; fill: var(--text-dim); }
+      .scene svg .sc-small { font-size: 11px; fill: var(--text-muted); }
+      .scene svg .sc-dim { fill: var(--text-dim); }
+      .scene svg .sc-acc { fill: var(--pos); font-weight: 700; }
+      .scene svg .sc-ink { fill: #15171c; }
+      .scene svg .sc-ink2 { fill: var(--text); }
+      .scene svg .sc-gradtxt { fill: var(--grad); font-weight: 700; font-size: 12px; }
+      .scene svg .sc-plus { fill: var(--pos); font-size: 22px; font-weight: 800; }
+      .scene svg .sc-grouplbl { font-size: 12px; font-style: italic; fill: var(--text-muted); }
+      .scene svg .sc-ptlabel { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .sc-box { fill: var(--bg-elev); stroke: var(--border); stroke-width: 1.5; transition: stroke .3s, fill .3s; }
+      .sc-box.strong { stroke: color-mix(in srgb, var(--pos) 55%, var(--border)); }
+      .sc-boxg.active .sc-box, .sc-box.active { stroke: var(--pos); stroke-width: 2.5; fill: color-mix(in srgb, var(--pos) 10%, var(--bg-elev)); }
+      .sc-edge { fill: none; stroke: var(--text-muted); stroke-width: 1.8; }
+      .sc-edge.thin { stroke-width: 1.3; opacity: .7; }
+      .sc-arrowhead { fill: var(--text-muted); }
+      .sc-dot { fill: var(--pos); filter: drop-shadow(0 0 6px var(--pos)); }
+      .sc-gdot { fill: var(--grad); filter: drop-shadow(0 0 6px var(--grad)); }
+      .sc-pulse { filter: drop-shadow(0 0 4px rgba(0,0,0,.3)); }
+      .sc-node { fill: var(--node); stroke: var(--border); stroke-width: 1.5; transition: fill .2s; }
+      .sc-node.strong { stroke: var(--pos); stroke-width: 2; }
+      .sc-wedge { fill: none; opacity: .5; }
+      .sc-flow { fill: none; stroke-dasharray: 8 8; stroke-linecap: round; }
+      .sc-chip { fill: var(--bg-elev-2); stroke: var(--border); }
+      .sc-chip.on { fill: color-mix(in srgb, var(--pos) 25%, var(--bg-elev-2)); stroke: var(--pos); }
+      .sc-layer { fill: var(--bg-elev-2); stroke: var(--border); transition: fill .15s; }
+      .sc-layer.on { fill: var(--pos); stroke: var(--pos); }
+      .sc-track { fill: var(--bg-elev-2); }
+      .sc-bar { fill: color-mix(in srgb, var(--pos) 45%, var(--node)); }
+      .sc-barpick { fill: var(--pos); }
+      .sc-axis { stroke: var(--border); stroke-width: 1.5; }
+      .sc-curve { fill: none; stroke: var(--text-dim); stroke-width: 2.5; }
+      .sc-tangent { stroke: var(--grad); stroke-width: 2; stroke-dasharray: 5 4; }
+      .sc-steparrow { stroke: var(--pos); stroke-width: 2.5; }
+      .sc-ball { fill: var(--pos); stroke: var(--bg); stroke-width: 2.5; filter: drop-shadow(0 0 8px var(--pos)); }
+      .sc-trail { fill: var(--pos); opacity: .45; }
+      .sc-hist { fill: none; stroke: var(--pos); stroke-width: 2; }
+      .sc-losscurve { fill: none; stroke: var(--pos); stroke-width: 2; stroke-linejoin: round; }
+      .sc-mark { fill: var(--bg); stroke: var(--pos); stroke-width: 2; }
+      .tokchip rect { fill: var(--bg-elev-2); stroke: var(--border); transition: fill .3s, stroke .3s; }
+      .tokchip.merged rect { fill: color-mix(in srgb, var(--pos) 18%, var(--bg-elev-2)); }
+      .tokchip.hl rect { fill: color-mix(in srgb, var(--pos) 45%, var(--bg-elev-2)); stroke: var(--pos); stroke-width: 2; }
+      .tokchip.pop { animation: scPop .45s ease-out; transform-box: fill-box; transform-origin: center; }
+      @keyframes scPop { 0% { transform: scale(.7); opacity: .3; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+      .sc-plot { fill: var(--bg); stroke: var(--border); }
+      .sc-pt { fill: var(--text-muted); stroke: var(--bg); stroke-width: 1.5; transition: fill .6s; }
+      .sc-pt.g1 { fill: #4dabf7; } .sc-pt.g2 { fill: #51cf66; } .sc-pt.g3 { fill: #fcc419; }
+      .sc-rel { stroke: var(--pos); stroke-width: 2.5; }
+      .sc-rel.ghost { stroke-dasharray: 6 5; stroke: var(--grad); }
+      .sc-ring { fill: none; stroke: var(--grad); stroke-width: 2.5; }
+      .sc-arc { fill: none; stroke: var(--pos); stroke-linecap: round; transition: stroke-width .2s; }
+      .sc-arc.flow { stroke-dasharray: 6 14; }
+      .sc-band { fill: var(--bg-elev); stroke: var(--border); }
+      .sc-band.att { fill: color-mix(in srgb, var(--neg) 8%, var(--bg-elev)); }
+      .sc-band.mlp { fill: color-mix(in srgb, var(--grad) 8%, var(--bg-elev)); }
+      .sc-bracket { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+      .sc-stream { stroke: var(--border); stroke-width: 2; stroke-dasharray: 3 5; }
+      .sc-cell { stroke: none; }
+      .sc-cellframe { fill: none; stroke: var(--text-muted); stroke-width: 1; }
+      .sc-seg { stroke: var(--bg); stroke-width: 1.5; }
+      .sc-needle { fill: var(--text); }
+      .sc-needleline { stroke: var(--text); stroke-width: 2; }
+      .sc-limit { stroke: var(--grad); stroke-width: 2; stroke-dasharray: 5 4; }
+      rect.ctx { stroke: var(--bg); stroke-width: 1.5; }
+      .ctx.k-sys, .lg.k-sys { --c: #fcc419; fill: #fcc419; }
+      .ctx.k-tools, .lg.k-tools { --c: #b197fc; fill: #b197fc; }
+      .ctx.k-mem, .lg.k-mem { --c: #74c0fc; fill: #74c0fc; }
+      .ctx.k-user, .lg.k-user { --c: #69db7c; fill: #69db7c; }
+      .ctx.k-asst, .lg.k-asst { --c: #ffa8a8; fill: #ffa8a8; }
+      .ctx.k-res, .lg.k-res { --c: #ffc078; fill: #ffc078; }
+      .ctx.k-sum, .lg.k-sum { --c: #e9ecef; fill: #e9ecef; }
+      .sc-packet { stroke: none; }
+      .sc-packet.p-user { fill: #69db7c; } .sc-packet.p-harness { fill: #dee2e6; }
+      .sc-packet.p-model { fill: var(--pos); } .sc-packet.p-tool { fill: #74c0fc; }
 
       .gloss dt { font-weight: 700; color: var(--accent); margin-top: 14px; }
       .gloss dd { margin: 4px 0 0 0; color: var(--text-dim); }
@@ -656,7 +711,6 @@
 
     <div class="app">
       <aside class="sidebar" id="sidebar">
-        <a class="back-link" href="https://rpi5.memention.net/tutorials/">← All tutorials</a>
         <div class="sidebar-header">
           <div class="logo">λ</div>
           <div>
@@ -699,6 +753,10 @@
       </main>
     </div>
 
+    <script src="scenes/core.js"></script>
+    <script src="scenes/model.js"></script>
+    <script src="scenes/text.js"></script>
+    <script src="scenes/system.js"></script>
     <script>
       function escapeHTML(s) {
         return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -743,274 +801,8 @@
         `;
       }
 
-      function mermaidBlock(src) {
-        return `<div class="mermaid-wrap"><div class="mermaid">${src}</div></div>`;
-      }
 
 
-      // ---------- Interactive widgets ----------
-      // Each widget is a <div data-widget="name">. initWidgets() runs once per
-      // widget, when its section becomes active.
-      const widgets = {
-        neuron(el) {
-          const get = (k) => el.querySelector(`[data-k="${k}"]`);
-          const svg = el.querySelector('[data-svg]');
-          const out = el.querySelector('[data-out]');
-          const acts = {
-            relu: (z) => Math.max(0, z),
-            sigmoid: (z) => 1 / (1 + Math.exp(-z)),
-            none: (z) => z,
-          };
-          function render() {
-            const v = {};
-            ['x1', 'w1', 'x2', 'w2', 'b'].forEach((k) => {
-              v[k] = parseFloat(get(k).value);
-              el.querySelector(`[data-v="${k}"]`).textContent = v[k].toFixed(1);
-            });
-            const act = get('act').value;
-            const z = v.w1 * v.x1 + v.w2 * v.x2 + v.b;
-            const y = acts[act](z);
-            const wc = (w) => (w >= 0 ? 'var(--accent)' : '#4dabf7');
-            const ww = (w) => 1 + Math.abs(w) * 2.5;
-            svg.innerHTML = `
-              <line x1="70" y1="45" x2="260" y2="85" stroke="${wc(v.w1)}" stroke-width="${ww(v.w1)}"/>
-              <line x1="70" y1="125" x2="260" y2="85" stroke="${wc(v.w2)}" stroke-width="${ww(v.w2)}"/>
-              <line x1="290" y1="85" x2="440" y2="85" stroke="var(--text-muted)" stroke-width="2"/>
-              <circle cx="55" cy="45" r="22" fill="var(--bg)" stroke="var(--border)"/>
-              <circle cx="55" cy="125" r="22" fill="var(--bg)" stroke="var(--border)"/>
-              <circle cx="275" cy="85" r="32" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-              <circle cx="465" cy="85" r="26" fill="var(--bg)" stroke="var(--accent)"/>
-              <text x="55" y="49" text-anchor="middle" font-size="12" fill="var(--text)">${v.x1.toFixed(1)}</text>
-              <text x="55" y="129" text-anchor="middle" font-size="12" fill="var(--text)">${v.x2.toFixed(1)}</text>
-              <text x="160" y="52" text-anchor="middle" font-size="11" fill="var(--text-dim)">w1=${v.w1.toFixed(1)}</text>
-              <text x="160" y="125" text-anchor="middle" font-size="11" fill="var(--text-dim)">w2=${v.w2.toFixed(1)}</text>
-              <text x="275" y="82" text-anchor="middle" font-size="11" fill="var(--text)">Σ+b</text>
-              <text x="275" y="97" text-anchor="middle" font-size="10" fill="var(--text-dim)">${act}</text>
-              <text x="465" y="89" text-anchor="middle" font-size="12" fill="var(--accent)">${y.toFixed(2)}</text>
-              <text x="55" y="165" text-anchor="middle" font-size="10" fill="var(--text-muted)">inputs</text>
-              <text x="275" y="140" text-anchor="middle" font-size="10" fill="var(--text-muted)">neuron</text>
-              <text x="465" y="130" text-anchor="middle" font-size="10" fill="var(--text-muted)">output</text>`;
-            out.innerHTML =
-              `z = w1·x1 + w2·x2 + b = ${v.w1.toFixed(1)}·${v.x1.toFixed(1)} + ${v.w2.toFixed(1)}·${v.x2.toFixed(1)} + ${v.b.toFixed(1)} = <strong>${z.toFixed(2)}</strong><br>` +
-              `output = ${act}(z) = <strong>${y.toFixed(2)}</strong>` +
-              (act === 'relu' && z < 0 ? '  (ReLU sets negative values to 0)' : '');
-          }
-          el.addEventListener('input', render);
-          el.addEventListener('change', render);
-          render();
-        },
-
-        descent(el) {
-          const svg = el.querySelector('[data-svg]');
-          const out = el.querySelector('[data-out]');
-          const lrIn = el.querySelector('[data-k="lr"]');
-          const lrV = el.querySelector('[data-v="lr"]');
-          const f = (w) => (w - 3) ** 2 + 1;
-          const g = (w) => 2 * (w - 3);
-          const W0 = -1.5;
-          let w = W0, trail = [W0], steps = 0;
-          // Plot: w from -3 to 9, loss from 0 to 38.
-          const X = (w) => 40 + ((w + 3) / 12) * 460;
-          const Y = (l) => 200 - (Math.min(l, 38) / 38) * 185;
-          function curve() {
-            let d = '';
-            for (let i = 0; i <= 120; i++) {
-              const ww = -3 + (i / 120) * 12;
-              d += (i ? 'L' : 'M') + X(ww).toFixed(1) + ',' + Y(f(ww)).toFixed(1);
-            }
-            return d;
-          }
-          const path = curve();
-          function render() {
-            lrV.textContent = parseFloat(lrIn.value).toFixed(2);
-            const pts = trail.filter((t) => t > -3 && t < 9);
-            let tr = '';
-            for (let i = 1; i < pts.length; i++) {
-              tr += `<line x1="${X(pts[i - 1])}" y1="${Y(f(pts[i - 1]))}" x2="${X(pts[i])}" y2="${Y(f(pts[i]))}" stroke="var(--accent)" stroke-dasharray="3 3" stroke-width="1.2"/>`;
-            }
-            const inView = w > -3 && w < 9;
-            svg.innerHTML = `
-              <line x1="40" y1="200" x2="505" y2="200" stroke="var(--border)"/>
-              <line x1="40" y1="10" x2="40" y2="200" stroke="var(--border)"/>
-              <text x="505" y="214" font-size="10" text-anchor="end" fill="var(--text-muted)">weight w</text>
-              <text x="44" y="18" font-size="10" fill="var(--text-muted)">loss</text>
-              <line x1="${X(3)}" y1="195" x2="${X(3)}" y2="205" stroke="var(--text-muted)"/>
-              <text x="${X(3)}" y="214" font-size="10" text-anchor="middle" fill="var(--text-muted)">3</text>
-              <path d="${path}" fill="none" stroke="var(--text-dim)" stroke-width="2"/>
-              ${tr}
-              ${pts.map((t) => `<circle cx="${X(t)}" cy="${Y(f(t))}" r="3" fill="var(--accent)" opacity="0.5"/>`).join('')}
-              ${inView ? `<circle cx="${X(w)}" cy="${Y(f(w))}" r="7" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
-            let msg = `step ${steps}: w = <strong>${w.toFixed(3)}</strong>, loss = <strong>${f(w).toFixed(3)}</strong>, gradient = ${g(w).toFixed(3)}`;
-            if (!isFinite(w) || Math.abs(w) > 1e6) msg = `step ${steps}: the weight is out of control. The training diverged.`;
-            else if (!inView) msg += '<br>The weight is outside the plot. The learning rate is too large.';
-            else if (steps > 0 && Math.abs(w - 3) < 0.01) msg += '<br>Converged: the weight is at the minimum.';
-            out.innerHTML = msg;
-          }
-          function step() {
-            const lr = parseFloat(lrIn.value);
-            w = w - lr * g(w);
-            trail.push(w);
-            steps++;
-          }
-          el.addEventListener('click', (e) => {
-            const act = e.target.dataset && e.target.dataset.act;
-            if (act === 'step') step();
-            if (act === 'run') for (let i = 0; i < 10; i++) step();
-            if (act === 'reset') { w = W0; trail = [W0]; steps = 0; }
-            if (act) render();
-          });
-          lrIn.addEventListener('input', () => { w = W0; trail = [W0]; steps = 0; render(); });
-          render();
-        },
-
-        tokenizer(el) {
-          const input = el.querySelector('[data-in]');
-          const out = el.querySelector('[data-out]');
-          const count = el.querySelector('[data-count]');
-          // A small hand-made vocabulary of word pieces. Longest match first.
-          const pieces = [
-            'token', 'ization', 'ize', 'trans', 'form', 'former', 'surpris', 'ingly', 'ing', 'ly',
-            'un', 'believ', 'able', 'tion', 'ation', 'ed', 'er', 'ers', 'est', 're', 'pre', 'est',
-            'model', 'learn', 'neur', 'al', 'net', 'work', 'attent', 'ion', 'straw', 'berry',
-            'the', 'is', 'for', 'and', 'of', 'a', 'to', 'in', 'it', 'cat', 'sat', 'on', 'mat',
-          ];
-          const whole = new Set(['the', 'is', 'for', 'and', 'of', 'a', 'to', 'in', 'it', 'cat', 'sat', 'on', 'mat', 'hello', 'world', 'how', 'are', 'you', 'what', 'this', 'that', 'with', 'large', 'language', 'model', 'models']);
-          const sorted = [...new Set(pieces)].sort((a, b) => b.length - a.length);
-          function hash(s) {
-            let h = 7;
-            for (const c of s) h = (h * 31 + c.codePointAt(0)) % 99991;
-            return h;
-          }
-          function splitWord(word) {
-            const lower = word.toLowerCase();
-            if (whole.has(lower)) return [word];
-            const res = [];
-            let i = 0;
-            while (i < word.length) {
-              const rest = lower.slice(i);
-              const p = sorted.find((p) => rest.startsWith(p) && (p.length >= 2 || rest.length === 1));
-              const len = p ? p.length : Math.min(3, rest.length);
-              res.push(word.slice(i, i + len));
-              i += len;
-            }
-            return res;
-          }
-          function tokenize(text) {
-            const parts = text.match(/ ?[A-Za-z]+| ?[0-9]{1,3}| ?[^\sA-Za-z0-9]|\s+/g) || [];
-            const toks = [];
-            parts.forEach((p) => {
-              const m = p.match(/^( ?)([A-Za-z]+)$/);
-              if (m) {
-                const sub = splitWord(m[2]);
-                sub[0] = m[1] + sub[0];
-                toks.push(...sub);
-              } else toks.push(p);
-            });
-            return toks;
-          }
-          const colors = ['#ffd8a8', '#b2f2bb', '#a5d8ff', '#eebefa', '#ffec99', '#ffc9c9', '#c3fae8'];
-          function render() {
-            const toks = tokenize(input.value);
-            out.innerHTML = toks
-              .map((t, i) => `<span class="tok-chip" style="background:${colors[i % colors.length]}">${escapeHTML(t.replace(/ /g, '·'))}<small>${hash(t)}</small></span>`)
-              .join('');
-            const words = (input.value.match(/\S+/g) || []).length;
-            count.textContent = `${input.value.length} characters · ${words} words · ${toks.length} tokens. A dot (·) marks a space. The small number is the token ID.`;
-          }
-          input.addEventListener('input', render);
-          render();
-        },
-
-        attention(el) {
-          const words = ['The', 'animal', 'did', 'not', 'cross', 'the', 'street', 'because', 'it', 'was', 'too', 'tired'];
-          // Hand-made attention weights (illustrative). Only earlier tokens and
-          // the token itself get weight: this is the causal mask.
-          const special = {
-            8: { 1: 0.62, 0: 0.06, 6: 0.12, 8: 0.1, 7: 0.1 },             // it -> animal
-            11: { 8: 0.34, 1: 0.38, 10: 0.12, 9: 0.08, 11: 0.08 },        // tired -> it, animal
-            4: { 1: 0.45, 3: 0.2, 2: 0.15, 4: 0.2 },                       // cross -> animal, not
-            6: { 5: 0.35, 4: 0.4, 6: 0.25 },                               // street -> the, cross
-            3: { 2: 0.6, 3: 0.4 },                                         // not -> did
-          };
-          function weightsFor(q) {
-            if (special[q]) return special[q];
-            if (q === 0) return { 0: 1 };
-            if (q === 1) return { 0: 0.45, 1: 0.55 };
-            return { [q]: 0.5, [q - 1]: 0.3, 0: 0.2 };
-          }
-          const box = el.querySelector('[data-words]');
-          const note = el.querySelector('[data-note]');
-          function render(q) {
-            const w = weightsFor(q);
-            box.innerHTML = words
-              .map((word, i) => {
-                const a = w[i] || 0;
-                const bg = i > q ? 'var(--bg)' : `color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, var(--bg))`;
-                const op = i > q ? 0.35 : 1;
-                return `<button class="attn-word${i === q ? ' query' : ''}" data-i="${i}" style="background:${bg};opacity:${op}">${word}<span class="w">${i > q ? 'masked' : Math.round(a * 100) + '%'}</span></button>`;
-              })
-              .join('');
-            note.innerHTML = `Query token: <strong>${words[q]}</strong>. A darker color means more attention. Later tokens are masked: the model cannot see them. The weights are an illustration, not values from a real model.`;
-          }
-          box.addEventListener('click', (e) => {
-            const b = e.target.closest('.attn-word');
-            if (b) render(+b.dataset.i);
-          });
-          render(8);
-        },
-
-        sampling(el) {
-          const tokens = ['mat', 'floor', 'sofa', 'bed', 'roof', 'keyboard', 'moon', 'banana'];
-          const logits = [4.0, 2.8, 2.5, 2.2, 1.2, 0.8, -0.5, -1.5];
-          const tIn = el.querySelector('[data-k="t"]');
-          const kIn = el.querySelector('[data-k="k"]');
-          const bars = el.querySelector('[data-bars]');
-          const gen = el.querySelector('[data-gen]');
-          const prefix = 'The cat sat on the';
-          let picked = null;
-          function probs() {
-            const t = parseFloat(tIn.value);
-            const k = parseInt(kIn.value, 10);
-            const order = logits.map((l, i) => i).sort((a, b) => logits[b] - logits[a]);
-            const keep = new Set(order.slice(0, k));
-            const ex = logits.map((l, i) => (keep.has(i) ? Math.exp(l / t) : 0));
-            const sum = ex.reduce((a, b) => a + b, 0);
-            return ex.map((e) => e / sum);
-          }
-          function render() {
-            el.querySelector('[data-v="t"]').textContent = parseFloat(tIn.value).toFixed(2);
-            el.querySelector('[data-v="k"]').textContent = kIn.value;
-            const p = probs();
-            bars.innerHTML = tokens
-              .map((tok, i) => `<div class="bar-row${picked === i ? ' picked' : ''}"><span class="lbl">${tok}</span><div class="bar-track"><div class="bar-fill" style="width:${(p[i] * 100).toFixed(1)}%"></div></div><span class="num">${(p[i] * 100).toFixed(1)}%</span></div>`)
-              .join('');
-            gen.innerHTML = escapeHTML(prefix) + ' ' + (picked === null ? '<span style="color:var(--text-muted)">___</span>' : `<em>${tokens[picked]}</em>`);
-          }
-          el.addEventListener('click', (e) => {
-            const act = e.target.dataset && e.target.dataset.act;
-            if (act === 'sample') {
-              const p = probs();
-              let r = Math.random(), i = 0;
-              for (; i < p.length - 1; i++) { r -= p[i]; if (r <= 0) break; }
-              picked = i;
-              render();
-            }
-            if (act === 'reset') { picked = null; render(); }
-          });
-          el.addEventListener('input', () => { picked = null; render(); });
-          render();
-        },
-      };
-
-      function initWidgets(root) {
-        if (!root) return;
-        root.querySelectorAll('[data-widget]').forEach((el) => {
-          if (el.dataset.ready) return;
-          const fn = widgets[el.dataset.widget];
-          if (fn) fn(el);
-          el.dataset.ready = 'true';
-        });
-      }
       const sections = [
         {
           num: 0,
@@ -1022,14 +814,7 @@
             <p>A <strong>large language model</strong> (LLM) is a program that reads text and predicts which text comes next. Claude, GPT, Gemini, and Llama are all LLMs. When you use an agent such as Claude Code, an LLM is the part that "thinks". Everything else around it is normal software.</p>
             <p>To get good results from an agentic setup, it helps to know what the model can and cannot do, and why. This tutorial gives you that base. It does not need advanced math. When a formula helps, the tutorial shows it with small numbers that you can calculate in your head.</p>
             <p>You learn the full path, from the smallest part to the complete product:</p>
-            ${mermaidBlock(`flowchart LR
-  A[Neuron] --> B[Neural network]
-  B --> C[Training and backpropagation]
-  C --> D[Tokens and embeddings]
-  D --> E[Attention and the Transformer]
-  E --> F[Pretraining and post-training]
-  F --> G[Inference and sampling]
-  G --> H[Tools, harness, agents]`)}
+            <ol class="flow-steps"><li><a href="#2" data-go="2">Neuron</a></li><li><a href="#2" data-go="2">Neural network</a></li><li><a href="#3" data-go="3">Training and backpropagation</a></li><li><a href="#5" data-go="5">Tokens and embeddings</a></li><li><a href="#7" data-go="7">Attention and the Transformer</a></li><li><a href="#10" data-go="10">Pretraining and post-training</a></li><li><a href="#9" data-go="9">Inference and sampling</a></li><li><a href="#15" data-go="15">Tools, harness, agents</a></li></ol>
             <p>The tutorial has these parts:</p>
             <ol>
               <li><strong>Sections 1 to 4</strong>: neural networks and how they learn (loss, gradient descent, backpropagation).</li>
@@ -1039,7 +824,10 @@
               <li><strong>Sections 17 and 18</strong>: a glossary and a quiz.</li>
             </ol>
             <div class="callout">
-              <strong>How to use this tutorial:</strong> Use the sidebar or the <kbd>←</kbd> <kbd>→</kbd> arrow keys to move between sections. Many sections have an interactive widget. Move the sliders and click the buttons. The numbers in the widgets are small examples that show the idea. They are not values from a real model. The reading time is about 60 minutes.
+              <strong>See the whole picture first:</strong> the <a href="overview.html">animated overview</a> starts with one neuron and adds one part at a time around it, until you see a complete agent. It takes about three minutes. Then come back here for the details.
+            </div>
+            <div class="callout">
+              <strong>How to use this tutorial:</strong> Use the sidebar or the <kbd>←</kbd> <kbd>→</kbd> arrow keys to move between sections. Most sections have an animation. It plays when it is on the screen. Use <em>Pause</em> and <em>Step</em> to go slowly, and read the sentence below the picture. Some animations also have sliders. The numbers in the animations are small examples that show the idea. They are not values from a real model. The reading time is about 60 minutes.
             </div>
           `,
         },
@@ -1056,12 +844,7 @@
               <li><strong>Output: a probability for each possible next token.</strong> For example, after "The cat sat on the", the token "mat" gets a high probability and "banana" gets a low probability.</li>
             </ul>
             <p>To write a full answer, a program calls the function again and again. It picks one token, adds it to the text, and calls the function again. This is the complete "generation" process.</p>
-            ${mermaidBlock(`flowchart LR
-  T[Text so far] --> TK[Tokenizer]
-  TK --> M[Model: weights + Transformer]
-  M --> P[Probabilities for next token]
-  P --> S[Sampler picks one token]
-  S -->|append and repeat| T`)}
+            <div data-scene="loop"></div>
 
             <h3>Model, weights, and harness</h3>
             <p>People use the word "model" for different things. In this tutorial, the words have these meanings:</p>
@@ -1099,58 +882,14 @@
             </ol>
             <p>As a formula: <code>output = activation(w1·x1 + w2·x2 + b)</code>. The weights control how important each input is. The bias moves the result up or down. Try it:</p>
 
-            <div class="widget" data-widget="neuron">
-              <div class="widget-title">Interactive: one neuron</div>
-              <div class="widget-row">
-                <label>x1 <input type="range" min="-2" max="2" step="0.1" value="1" data-k="x1"><span class="val" data-v="x1"></span></label>
-                <label>w1 <input type="range" min="-2" max="2" step="0.1" value="0.8" data-k="w1"><span class="val" data-v="w1"></span></label>
-              </div>
-              <div class="widget-row">
-                <label>x2 <input type="range" min="-2" max="2" step="0.1" value="0.5" data-k="x2"><span class="val" data-v="x2"></span></label>
-                <label>w2 <input type="range" min="-2" max="2" step="0.1" value="-1.2" data-k="w2"><span class="val" data-v="w2"></span></label>
-              </div>
-              <div class="widget-row">
-                <label>bias <input type="range" min="-2" max="2" step="0.1" value="0.3" data-k="b"><span class="val" data-v="b"></span></label>
-                <label>activation
-                  <select data-k="act" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font:inherit;font-size:13px;">
-                    <option value="relu">ReLU</option>
-                    <option value="sigmoid">Sigmoid</option>
-                    <option value="none">None (linear)</option>
-                  </select>
-                </label>
-              </div>
-              <svg viewBox="0 0 520 170" data-svg></svg>
-              <div class="out" data-out></div>
-            </div>
+            <div data-scene="neuron"></div>
 
             <h3>Why the activation function?</h3>
             <p>Without an activation function, every layer is only multiplication and addition. A stack of such layers is the same as one layer. The activation adds a bend (a <em>nonlinearity</em>). With many bends, the network can approximate very complex shapes. Common activation functions are <strong>ReLU</strong> (<code>max(0, x)</code>), <strong>sigmoid</strong>, and <strong>GELU</strong> or <strong>SwiGLU</strong>, which modern LLMs use.</p>
 
             <h3>Layers</h3>
             <p>A <strong>layer</strong> is a row of neurons that all read the same inputs. The outputs of one layer are the inputs of the next layer. A network with many layers is <strong>deep</strong>. The term <strong>deep learning</strong> has its origin here.</p>
-            ${mermaidBlock(`flowchart LR
-  subgraph IN[Input]
-    x1((x1))
-    x2((x2))
-    x3((x3))
-  end
-  subgraph HID[Hidden layer]
-    h1((h1))
-    h2((h2))
-    h3((h3))
-    h4((h4))
-  end
-  subgraph OUTL[Output]
-    y1((y1))
-    y2((y2))
-  end
-  x1 --> h1 & h2 & h3 & h4
-  x2 --> h1 & h2 & h3 & h4
-  x3 --> h1 & h2 & h3 & h4
-  h1 --> y1 & y2
-  h2 --> y1 & y2
-  h3 --> y1 & y2
-  h4 --> y1 & y2`)}
+            <div data-scene="network"></div>
             <p>Each arrow is one weight. This small network has 3×4 + 4×2 = 20 weights and 4 + 2 = 6 biases, so 26 parameters. A large LLM has hundreds of billions of parameters. The structure is bigger, but the basic operation is the same.</p>
             <p>In code, one layer is a <strong>matrix multiplication</strong>. This is why GPUs are important. A GPU can do thousands of multiplications at the same time.</p>
             ${codeBlock('python', `import numpy as np
@@ -1184,18 +923,7 @@ print(h)                              # 4 outputs, the input of the next layer`)
     weight   = weight - learning_rate * gradient`)}
             <p>The <strong>learning rate</strong> is the size of each step. Try different values. A very small learning rate is slow. A very large learning rate moves past the minimum. If it is too large, the loss increases at each step.</p>
 
-            <div class="widget" data-widget="descent">
-              <div class="widget-title">Interactive: gradient descent on one weight</div>
-              <svg viewBox="0 0 520 220" data-svg></svg>
-              <div class="widget-row">
-                <label>learning rate <input type="range" min="0.01" max="1.05" step="0.01" value="0.1" data-k="lr"><span class="val" data-v="lr"></span></label>
-                <button class="wbtn" data-act="step">Step</button>
-                <button class="wbtn" data-act="run">Run 10 steps</button>
-                <button class="wbtn ghost" data-act="reset">Reset</button>
-              </div>
-              <div class="out" data-out></div>
-              <div class="widget-note">The loss here is <code>(w − 3)² + 1</code>. Its gradient is <code>2(w − 3)</code>. The best weight is w = 3. Try learning rates of 0.05, 0.5, 0.95, and 1.05.</div>
-            </div>
+            <div data-scene="descent"></div>
 
             <h3>Batches, steps, and epochs</h3>
             <p>A real model does not calculate the loss on all its data at once. It takes a small random group of examples, a <strong>batch</strong> (or <em>mini-batch</em>), and does one update. This is <strong>stochastic gradient descent</strong> (SGD). One update is a <strong>step</strong>. One full pass over all the data is an <strong>epoch</strong>. Modern training uses improved versions of SGD, for example the <strong>Adam</strong> or <strong>AdamW</strong> <em>optimizer</em>. They keep a running average of past gradients, so the steps are smoother.</p>
@@ -1223,13 +951,7 @@ print(h)                              # 4 outputs, the input of the next layer`)
               <li><strong>Forward pass.</strong> The network processes the input, layer by layer. Each layer keeps its intermediate values. At the end, the network calculates the loss.</li>
               <li><strong>Backward pass.</strong> The gradient starts at the loss and moves backward through the network, layer by layer. Each layer uses the chain rule. It multiplies the gradient that it gets from above by its own local slope, and sends the result down.</li>
             </ol>
-            ${mermaidBlock(`flowchart LR
-  x[input x] -->|forward| L1[Layer 1]
-  L1 -->|forward| L2[Layer 2]
-  L2 -->|forward| LOSS[Loss]
-  LOSS -. gradient .-> L2
-  L2 -. gradient .-> L1
-  L1 -. update weights .-> L1`)}
+            <div data-scene="backprop"></div>
 
             <h3>A small example that you can calculate</h3>
             <p>Take one neuron with no activation: <code>y = w·x</code>, and the loss <code>L = (y − target)²</code>. Let <code>x = 2</code>, <code>w = 0.5</code>, and <code>target = 3</code>.</p>
@@ -1271,13 +993,7 @@ print(w.grad)             # tensor(-8.)  same value as the manual calculation`)}
             <p>A neural network works with numbers, not with letters. The <strong>tokenizer</strong> changes text into a list of integers, the <strong>token IDs</strong>. After generation, the tokenizer changes the IDs back into text.</p>
             <p>A <strong>token</strong> is usually a piece of a word. Common words are one token. The tokenizer splits rare words into several pieces. A space is often part of the next token. In English, one token is on average about ¾ of a word, or about 4 characters.</p>
 
-            <div class="widget" data-widget="tokenizer">
-              <div class="widget-title">Interactive: a toy tokenizer</div>
-              <input type="text" value="Tokenization is surprisingly unbelievable for transformers!" data-in>
-              <div class="tok-chips" data-out></div>
-              <div class="widget-note" data-count></div>
-              <div class="widget-note">This toy splits text with a small hand-made vocabulary. A real tokenizer gives different pieces and IDs, but the idea is the same: common pieces become one token, rare words become several tokens.</div>
-            </div>
+            <div data-scene="tokenizer"></div>
 
             <h3>Byte Pair Encoding (BPE)</h3>
             <p>Most LLMs use <strong>Byte Pair Encoding</strong> or a similar method. The makers train the tokenizer once, before the model:</p>
@@ -1287,6 +1003,7 @@ print(w.grad)             # tensor(-8.)  same value as the manual calculation`)}
               <li>Add the pair as a new token <code>th</code>, and replace it everywhere.</li>
               <li>Repeat until the vocabulary has the target size, for example 50,000 to 200,000 tokens.</li>
             </ol>
+            <div data-scene="bpe"></div>
             <p>Because the base is bytes, the tokenizer can process every text: any language, code, and emoji. Text that was rare in the training sample, for example some languages, needs more tokens for the same meaning.</p>
 
             <h3>Why tokens matter to you</h3>
@@ -1312,36 +1029,7 @@ token_ids = [791, 8415, 7731]          # "The", " cat", " sat"
 vectors = embedding[token_ids]         # shape (3, 4096): one vector per token`)}
             <p>The values in the table are weights. Training learns them with backpropagation, like all other weights. After training, tokens with similar meaning get similar vectors. You can think of each vector as a point in a space with thousands of dimensions. Similar words are near each other.</p>
 
-            <div class="widget">
-              <div class="widget-title">Illustration: embeddings in 2 of 4,096 dimensions</div>
-              <svg viewBox="0 0 520 300">
-                <defs>
-                  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
-                  </marker>
-                </defs>
-                <rect x="1" y="1" width="518" height="298" rx="8" fill="none" stroke="var(--border)"/>
-                <g fill="var(--text-dim)" font-size="12">
-                  <circle cx="70" cy="70" r="4" fill="#4dabf7"/><text x="80" y="74">cat</text>
-                  <circle cx="105" cy="95" r="4" fill="#4dabf7"/><text x="115" y="99">dog</text>
-                  <circle cx="60" cy="120" r="4" fill="#4dabf7"/><text x="70" y="124">kitten</text>
-                  <circle cx="125" cy="55" r="4" fill="#4dabf7"/><text x="135" y="59">horse</text>
-                  <circle cx="400" cy="230" r="4" fill="#6cd76c"/><text x="410" y="234">apple</text>
-                  <circle cx="440" cy="255" r="4" fill="#6cd76c"/><text x="450" y="259">banana</text>
-                  <circle cx="380" cy="265" r="4" fill="#6cd76c"/><text x="345" y="285">pear</text>
-                  <circle cx="300" cy="60" r="4" fill="#f5c451"/><text x="310" y="64">man</text>
-                  <circle cx="300" cy="140" r="4" fill="#f5c451"/><text x="310" y="144">woman</text>
-                  <circle cx="430" cy="40" r="4" fill="#f5c451"/><text x="440" y="44">king</text>
-                  <circle cx="430" cy="120" r="4" fill="#f5c451"/><text x="440" y="124">queen</text>
-                </g>
-                <line x1="300" y1="60" x2="300" y2="132" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arrowE)"/>
-                <line x1="430" y1="40" x2="430" y2="112" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arrowE)"/>
-                <text x="180" y="200" font-size="11" fill="var(--text-muted)">animals</text>
-                <text x="400" y="205" font-size="11" fill="var(--text-muted)">fruit</text>
-                <text x="330" y="100" font-size="11" fill="var(--accent)">same direction</text>
-              </svg>
-              <div class="widget-note">Similar words are near each other. Some relations become directions: the step from "man" to "woman" is similar to the step from "king" to "queen". Real embeddings are less tidy than this drawing.</div>
-            </div>
+            <div data-scene="embed"></div>
 
             <h3>From token vectors to meaning in context</h3>
             <p>An embedding vector from the table is the same for a token in every sentence. But "bank" in "river bank" and "bank account" has different meanings. The layers after the embedding (sections 7 and 8) change each vector, step by step, with information from the other tokens. At the end, each vector contains the meaning of its token <em>in this context</em>.</p>
@@ -1360,11 +1048,7 @@ vectors = embedding[token_ids]         # shape (3, 4096): one vector per token`)
             <p><strong>Attention</strong> is the mechanism that lets each token collect information from the other tokens. It is the most important idea in the Transformer. The original paper (2017) had the title <em>"Attention Is All You Need"</em>.</p>
             <p>Read this sentence: "The animal did not cross the street because <strong>it</strong> was too tired." To understand "it", the model must connect it to "animal". Attention does this. When the model processes "it", it compares "it" with all the earlier tokens. It finds the relevant tokens and mixes their information into the vector for "it".</p>
 
-            <div class="widget" data-widget="attention">
-              <div class="widget-title">Interactive: click a word to see where it "looks"</div>
-              <div class="attn-words" data-words></div>
-              <div class="widget-note" data-note></div>
-            </div>
+            <div data-scene="attention"></div>
 
             <h3>Query, key, and value</h3>
             <p>Attention uses three vectors for each token. The model calculates all three from the token vector with learned weight matrices:</p>
@@ -1417,20 +1101,7 @@ vectors = embedding[token_ids]         # shape (3, 4096): one vector per token`)
               <li><strong>Residual connections.</strong> Each part <em>adds</em> its output to its input, instead of replacing it. The vector for each token is like a shared notebook, the <strong>residual stream</strong>. Each block reads from it and writes a small update. This also helps the gradients flow back during backpropagation.</li>
               <li><strong>Normalization</strong> (<em>LayerNorm</em> or <em>RMSNorm</em>). It keeps the numbers in a stable range.</li>
             </ul>
-            ${mermaidBlock(`flowchart TB
-  IN[Token IDs] --> EMB[Embedding + position]
-  EMB --> B1
-  subgraph B1[Transformer block - repeated N times]
-    direction TB
-    N1[Norm] --> ATT[Multi-head attention]
-    ATT --> ADD1((+))
-    ADD1 --> N2[Norm]
-    N2 --> FF[Feed-forward MLP]
-    FF --> ADD2((+))
-  end
-  B1 --> NF[Final norm]
-  NF --> OUT[Output layer: one score per vocabulary token]
-  OUT --> SM[Softmax: probabilities]`)}
+            <div data-scene="transformer"></div>
             <p>The plus signs are the residual connections. The block repeats many times: small models have about 20 blocks, large models have about 100 or more. At the end, an output layer changes the vector of the last token into one score for each token in the vocabulary. These scores are the <strong>logits</strong>.</p>
 
             <h3>What the layers learn</h3>
@@ -1478,18 +1149,7 @@ repeat:
               <li><strong>Top-k</strong> keeps only the k most probable tokens. <strong>Top-p</strong> (<em>nucleus sampling</em>) keeps the smallest set of tokens whose probabilities add up to p, for example 0.9.</li>
             </ul>
 
-            <div class="widget" data-widget="sampling">
-              <div class="widget-title">Interactive: next-token probabilities</div>
-              <div class="gen-text" data-gen></div>
-              <div class="widget-row">
-                <label>temperature <input type="range" min="0.05" max="2.5" step="0.05" value="1" data-k="t"><span class="val" data-v="t"></span></label>
-                <label>top-k <input type="range" min="1" max="8" step="1" value="8" data-k="k"><span class="val" data-v="k"></span></label>
-                <button class="wbtn" data-act="sample">Sample a token</button>
-                <button class="wbtn ghost" data-act="reset">Reset</button>
-              </div>
-              <div class="bars" data-bars></div>
-              <div class="widget-note">The logits in this example are not from a real model. Set the temperature to 0.05 and sample several times: you always get "mat". Set it to 2.5: unlikely tokens appear.</div>
-            </div>
+            <div data-scene="sampling"></div>
 
             <h3>Why the same prompt gives different answers</h3>
             <p>With a temperature above zero, sampling is random. Two runs can pick different tokens early, and then the rest of the text is different too. Even at temperature 0, small differences in GPU calculations can change the result. So you must design an agentic workflow for variation. Do not expect the same output each time.</p>
@@ -1510,14 +1170,7 @@ repeat:
           html: `
             <h1>10. Pretraining</h1>
             <p>Now you know the parts. How do they become a model that writes code and answers questions? The makers train it in stages. The first and largest stage is <strong>pretraining</strong>.</p>
-            ${mermaidBlock(`flowchart LR
-  D[Collect and clean text] --> TOK[Train tokenizer]
-  TOK --> PT[Pretraining: predict next token]
-  PT --> BASE[Base model]
-  BASE --> SFT[Supervised fine-tuning]
-  SFT --> RL[Reinforcement learning]
-  RL --> EVAL[Evaluation and safety tests]
-  EVAL --> SHIP[Released model]`)}
+            <ol class="flow-steps"><li><span>Collect and clean text</span></li><li><span>Train the tokenizer</span></li><li><span>Pretraining: predict the next token</span></li><li><span>Base model</span></li><li><span>Supervised fine-tuning</span></li><li><span>Reinforcement learning</span></li><li><span>Evaluation and safety tests</span></li><li><span>Released model</span></li></ol>
 
             <h3>The task: predict the next token</h3>
             <p>In pretraining, the model reads a very large amount of text. The sources are public web pages, books, code, scientific papers, and other sources. The task is always the same. For each position in the text, the model predicts the next token. The loss is the cross-entropy from section 3. Backpropagation and gradient descent change the weights after each batch.</p>
@@ -1525,6 +1178,8 @@ repeat:
 
             <h3>Why next-token prediction teaches so much</h3>
             <p>The task sounds simple. But to predict text well, the model must learn many things. To complete "The capital of France is", it must know facts. To complete a Python function, it must know the rules of Python. To complete a logical argument, it must follow the logic. The model learns grammar, facts, styles, code, and some reasoning, because all of them make the loss smaller.</p>
+
+            <div data-scene="pretrain"></div>
 
             <h3>Data</h3>
             <p>The quality of the data has a large effect on the quality of the model. The makers do a lot of work on the data:</p>
@@ -1598,25 +1253,7 @@ repeat:
             <h1>12. The Context Window and the Prompt</h1>
             <p>The <strong>context window</strong> is all the text that the model can see in one request. It is the only working memory of the model. The size is in tokens, for example 200,000 tokens. The context includes the input and the output. If the conversation becomes too long, the harness must remove or summarize old parts.</p>
 
-            <div class="widget">
-              <div class="widget-title">Illustration: what fills the context of an agent</div>
-              <div class="ctx-bar">
-                <div style="width:6%;background:#f5c451" title="System prompt">sys</div>
-                <div style="width:10%;background:#c084fc" title="Tool definitions">tools</div>
-                <div style="width:6%;background:#4dabf7" title="Project instructions, memory">mem</div>
-                <div style="width:44%;background:#6cd76c" title="Conversation, tool calls, tool results">conversation + tool results</div>
-                <div style="width:4%;background:var(--accent)" title="Latest user message">msg</div>
-                <div style="width:30%;background:var(--bg-elev-2);color:var(--text-muted)" title="Free space for the answer and future turns">free</div>
-              </div>
-              <div class="ctx-legend">
-                <span style="--c:#f5c451">System prompt</span>
-                <span style="--c:#c084fc">Tool definitions</span>
-                <span style="--c:#4dabf7">Project instructions (for example CLAUDE.md)</span>
-                <span style="--c:#6cd76c">Conversation history and tool results</span>
-                <span style="--c:var(--accent)">Latest message</span>
-              </div>
-              <div class="widget-note">The proportions are an example. In a long coding session, tool results (file contents, command output) often use most of the space.</div>
-            </div>
+            <div data-scene="context"></div>
 
             <h3>The chat format</h3>
             <p>The model gets one long sequence of tokens. A conversation is only a convention inside this sequence. Special tokens mark the role of each part:</p>
@@ -1749,19 +1386,7 @@ repeat:
   ]
 }`)}
             <p>The model then continues. It can call more tools, or it can write the final answer.</p>
-            ${mermaidBlock(`sequenceDiagram
-  participant U as User
-  participant H as Harness
-  participant M as Model
-  participant T as Tool
-  U->>H: Which port does the app use?
-  H->>M: messages + tool definitions
-  M->>H: tool_use read_file config.yaml
-  H->>T: read config.yaml
-  T->>H: port 8080
-  H->>M: tool_result port 8080
-  M->>H: The app uses port 8080.
-  H->>U: The app uses port 8080.`)}
+            <div data-scene="agent" data-script="port"></div>
             <div class="callout warn">
               <strong>The model never runs the tool.</strong> The harness runs it. So the harness controls the permissions: which tools exist, which folders are open, and which actions need approval from the user.
             </div>
@@ -1792,16 +1417,7 @@ loop:
         context.append(result)
     if context is almost full: compact it`)}
             <p>The loop is simple. The model decides what to do next. The harness does the action and returns the result. The model sees the result and decides again. In this way, the model can read files, run tests, see a failure, change the code, and run the tests again.</p>
-            ${mermaidBlock(`flowchart TB
-  TASK[User gives a task] --> CTX[Harness builds the context]
-  CTX --> MODEL[Model: next step]
-  MODEL -->|tool call| PERM{Permitted?}
-  PERM -->|yes| RUN[Harness runs the tool]
-  PERM -->|ask| USER[User approves or rejects]
-  USER --> RUN
-  RUN --> RES[Add the result to the context]
-  RES --> MODEL
-  MODEL -->|final answer| DONE[Show the result]`)}
+            <div data-scene="agent" data-script="fix"></div>
 
             <h3>What a harness does</h3>
             <div class="table-wrap">
@@ -1831,7 +1447,7 @@ loop:
               <li><strong>Control the risk in the harness.</strong> The model can misunderstand, and prompt injection exists (section 14). Use permissions and reviews for actions that you cannot undo.</li>
             </ul>
             <div class="callout">
-              <strong>Further reading:</strong> The <a href="https://rpi5.memention.net/tutorials/prompting-tutorial/index.html">Prompting Claude tutorial</a> covers how to write prompts. The <a href="https://rpi5.memention.net/tutorials/langchain-tutorial/index.html">LangChain and LangGraph tutorial</a> shows how to build your own agent loop in Python.
+              <strong>Further reading:</strong> The <a href="overview.html#step9">animated overview</a> shows all the parts of this tutorial in one picture. The <a href="https://rpi5.memention.net/tutorials/prompting-tutorial/index.html">Prompting Claude tutorial</a> covers how to write prompts. The <a href="https://rpi5.memention.net/tutorials/langchain-tutorial/index.html">LangChain and LangGraph tutorial</a> shows how to build your own agent loop in Python.
             </div>
           `,
         },
@@ -1942,7 +1558,7 @@ loop:
                 <button class="quiz-option" data-correct="false">The model uses more tokens.</button>
                 <button class="quiz-option" data-correct="false">Nothing. The optimizer ignores it.</button>
               </div>
-              <div class="quiz-explanation">A large step moves past the lowest point. If the step is too large, each step lands higher than the last one, and training diverges. You can see this in the widget in section 3.</div>
+              <div class="quiz-explanation">A large step moves past the lowest point. If the step is too large, each step lands higher than the last one, and training diverges. You can see this in the animation in section 3.</div>
             </div>
 
             <div class="quiz-q">
@@ -2055,24 +1671,6 @@ loop:
         navList.appendChild(li);
       });
 
-      if (window.mermaid) {
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: 'dark',
-          securityLevel: 'loose',
-          themeVariables: {
-            primaryColor: '#1d2130',
-            primaryTextColor: '#e6e9ef',
-            primaryBorderColor: '#38bdf8',
-            lineColor: '#9aa0b0',
-            secondaryColor: '#161922',
-            tertiaryColor: '#0f1115',
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: '13px',
-          },
-        });
-      }
-
       let current = 0;
 
       function go(idx) {
@@ -2107,7 +1705,7 @@ loop:
           }
         }
 
-        initWidgets(document.querySelector('.section.active'));
+        Scenes.init(document.querySelector('.section.active'));
 
         const prev = sections[idx - 1];
         const next = sections[idx + 1];
@@ -2124,6 +1722,14 @@ loop:
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.getElementById('sidebar').classList.remove('open');
       }
+
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-go]');
+        if (!a) return;
+        e.preventDefault();
+        const i = sections.findIndex((x) => String(x.num) === a.dataset.go);
+        if (i >= 0) go(i);
+      });
 
       prevBtn.addEventListener('click', () => go(current - 1));
       nextBtn.addEventListener('click', () => go(current + 1));
