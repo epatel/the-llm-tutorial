@@ -32,6 +32,10 @@ The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sideb
 | 17 | Glossary | About 55 terms, each linked to its section |
 | 18 | Quiz | 10 questions; answers are saved in localStorage |
 
+## Live site
+
+https://epatel.github.io/the-llm-tutorial/ (served by GitHub Pages from the `main` branch)
+
 ## Running
 
 No build step and no server needed. Open `index.html` in a browser (`file://` works). Fonts and highlight.js load from CDNs when you are online.
@@ -52,4 +56,5 @@ scenes/core.js     # the scene player: frame, controls, narration, autoplay on s
 scenes/model.js    # sections 1 to 4: generation loop, neuron, network, gradient descent, backprop
 scenes/text.js     # sections 5 to 9: BPE, tokenizer, embeddings, attention, Transformer, sampling
 scenes/system.js   # sections 10 to 16: pretraining, context window, tool use, agent loop
+favicon.svg        # the icon (favicon.ico and apple-touch-icon.png are made from it)
 ```
