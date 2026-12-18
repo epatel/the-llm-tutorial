@@ -837,7 +837,7 @@
             <p>The tutorial has these parts:</p>
             <ol>
               <li><strong>Sections 1 to 4</strong>: neural networks and how they learn (loss, gradient descent, backpropagation).</li>
-              <li><strong>Sections 5 to 9</strong>: the parts of a language model (tokens, embeddings, attention, the Transformer, text generation).</li>
+              <li><strong>Sections 5 to 9</strong>: the parts of a language model (tokens, embeddings, attention, the Transformer, text generation, reasoning models).</li>
               <li><strong>Sections 10 to 12</strong>: how the makers train a model (pretraining, post-training), and what its input contains (the context window).</li>
               <li><strong>Sections 13 to 16</strong>: the model in practice (inference, limits, tool use, the harness and agents).</li>
               <li><strong>Sections 17 and 18</strong>: a glossary and a quiz.</li>
@@ -1173,6 +1173,34 @@ repeat:
             <h3>Why the same prompt gives different answers</h3>
             <p>With a temperature above zero, sampling is random. Two runs can pick different tokens early, and then the rest of the text is different too. Even at temperature 0, small differences in GPU calculations can change the result. So you must design an agentic workflow for variation. Do not expect the same output each time.</p>
 
+            <h3>Reasoning models: thinking before the answer</h3>
+            <p>A normal model starts the answer at once. Each token is final: the model cannot change it later. For a hard problem, the first idea is often wrong.</p>
+            <p>A <strong>reasoning model</strong> first writes <strong>thinking</strong>. In this text, the model restates the task, tries an approach, checks intermediate results, and stops approaches that fail. Then it writes the answer. The thinking is not a different mechanism. It is ordinary tokens from the same generation loop, with the same weights. Training makes the difference: reinforcement learning teaches the model to write useful thinking (section 11).</p>
+            <p>Why does thinking help? Each token gets one forward pass, so a fixed amount of calculation. Thinking tokens give the model more forward passes before the answer. Each thinking token stays in the context, so later tokens can attend to it. The model uses the context as scratch paper. This is <strong>test-time compute</strong>: the model gets better results because it uses more tokens when it answers, not because it is larger.</p>
+
+            <div data-scene="thinking"></div>
+
+            <p>What the thinking costs, and where it goes:</p>
+            <ul>
+              <li><strong>Output tokens.</strong> Thinking tokens are output tokens. You pay for them, also when you do not see them. They count toward the maximum output length (<code>max_tokens</code>).</li>
+              <li><strong>Time.</strong> Thousands of thinking tokens can add many seconds before the first word of the answer.</li>
+              <li><strong>An adaptive amount.</strong> Current models decide how much to think. A simple question gets little or no thinking. An <strong>effort</strong> setting (from low to max) changes the amount.</li>
+              <li><strong>Between tool calls.</strong> In an agent, the model can think again after each tool result: what did the result show, and what is the next step? This is an important reason why agents can find and correct their errors.</li>
+              <li><strong>Context.</strong> The thinking is part of the context of that turn. The harness sends it back unchanged with the tool results. Depending on the model, the API keeps or removes the thinking of earlier turns.</li>
+              <li><strong>You see a summary.</strong> The API returns a summary of the thinking, or no text. Also, written reasoning does not always show the true reasons for an answer. Use it as a helpful view, not as proof.</li>
+            </ul>
+            <p>In the API response, the thinking is a separate block before the answer:</p>
+            ${codeBlock('json', `{
+  "role": "assistant",
+  "content": [
+    { "type": "thinking",
+      "thinking": "Split 47 × 38 into 47 × 40 − 47 × 2 = 1880 − 94 = 1786. Check: 1786 / 38 = 47.",
+      "signature": "EqQBCgIYAhIM..." },
+    { "type": "text", "text": "47 × 38 = 1786." }
+  ]
+}`)}
+            <p>The <code>thinking</code> text is a summary. The <code>signature</code> holds the full thinking in a form that only the API can read. So the harness can send the block back unchanged in the next request.</p>
+
             <h3>Prefill, decode, and the KV cache</h3>
             <p>Generation has two phases:</p>
             <ul>
@@ -1257,7 +1285,7 @@ token 3  " sat"  calculate K, V of " sat", read the cache   cache: The, cat, sat
             </div>
 
             <h3>Reasoning models</h3>
-            <p>Some models first write a long internal <strong>chain of thought</strong>, and then write the answer. RL trains this behavior. On hard problems, the model learns that more thinking tokens give a better score. These models are <strong>reasoning models</strong>. Some APIs call this feature <em>extended thinking</em>. More thinking tokens usually give better results on hard tasks. They also make the answer slower and more expensive.</p>
+            <p>Some models first write a long internal <strong>chain of thought</strong>, and then write the answer. RL trains this behavior. On hard problems, the model learns that more thinking tokens give a better score. These models are <strong>reasoning models</strong>. Some APIs call this feature <em>extended thinking</em> or <em>adaptive thinking</em>. More thinking tokens usually give better results on hard tasks. They also make the answer slower and more expensive. Section 9 shows what the thinking does during generation.</p>
 
             <h3>Agentic training</h3>
             <p>Modern models also train on multi-step tasks with tools. Examples are "fix this bug in this repository" or "find this information on the web". The model learns to plan, to call tools, to read the results, and to try again after an error. This training is the reason why current models work well in agents such as Claude Code.</p>
@@ -1580,6 +1608,7 @@ loop:
               <dt>Prompt injection (14)</dt><dd>Text in data (a web page, a file) that the model follows as if it were an instruction.</dd>
               <dt>Quantization (13)</dt><dd>A method that stores weights with fewer bits. It saves memory and increases speed.</dd>
               <dt>RAG (6)</dt><dd>Retrieval-augmented generation. Find relevant documents and put them in the prompt.</dd>
+              <dt>Reasoning model (9)</dt><dd>A model that writes thinking tokens before the answer. Training with reinforcement learning teaches this behavior.</dd>
               <dt>Reinforcement learning (11)</dt><dd>Training with scores for whole answers. High-score answers become more probable.</dd>
               <dt>Residual connection (8)</dt><dd>A connection that adds the output of a part to its input.</dd>
               <dt>RLHF (11)</dt><dd>Reinforcement learning from human feedback.</dd>
@@ -1589,6 +1618,8 @@ loop:
               <dt>System prompt (12)</dt><dd>Instructions at the start of the context that set the role and the rules.</dd>
               <dt>Temperature (9)</dt><dd>A setting that controls how random the sampling is.</dd>
               <dt>Token (5)</dt><dd>A piece of text, usually part of a word. The unit that the model reads and writes.</dd>
+              <dt>Test-time compute (9)</dt><dd>Calculation that a model uses when it answers, for example thinking tokens. More test-time compute often gives better answers.</dd>
+              <dt>Thinking (9)</dt><dd>The text that a reasoning model writes before its answer. Thinking tokens are output tokens.</dd>
               <dt>Tokenizer (5)</dt><dd>The program that changes text into token IDs and back.</dd>
               <dt>Tool use (15)</dt><dd>A model output that asks the harness to run a function.</dd>
               <dt>Transformer (8)</dt><dd>The architecture of modern LLMs: a stack of blocks with attention and feed-forward networks.</dd>

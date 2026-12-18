@@ -1,4 +1,4 @@
-/* scenes/text.js: BPE and tokenizer (5), embeddings (6), attention (7), Transformer (8), sampling (9). */
+/* scenes/text.js: BPE and tokenizer (5), embeddings (6), attention (7), Transformer (8), sampling and thinking (9). */
 (function () {
   const { E, G, T, box, arrow, dot, along, lerp, sub, fmt, vcol, pcol, seeded, charW } = Scenes.h;
   const vis = (s) => s.replace(/ /g, '·');
@@ -476,6 +476,118 @@
               if (t >= 1) { picked = i; history.push(i); pickT.textContent = tokens[i]; render(); }
             },
           }];
+        },
+      };
+    },
+  });
+  // ---------- 9. A reasoning model thinks before the answer ----------
+  Scenes.def('thinking', {
+    title: 'Animation: a normal model and a reasoning model',
+    viewBox: '0 0 720 330',
+    note: 'The token split and the wrong guess are illustrative. Real thinking is often much longer: hundreds or thousands of tokens.',
+    build(S) {
+      const svg = S.svg;
+      const Q = '47 × 38 =';
+      // row A: a normal model answers at once
+      T(svg, 20, 28, 'Normal model', 'sc-cap', 'start');
+      E(svg, 'rect', { x: 20, y: 38, width: 112, height: 30, rx: 6, class: 'sc-chip' });
+      T(svg, 76, 58, Q, 'sc-mono', 'middle');
+      const ansA = G(svg);
+      // row B: a reasoning model writes thinking first
+      T(svg, 20, 108, 'Reasoning model', 'sc-cap', 'start');
+      E(svg, 'rect', { x: 20, y: 118, width: 112, height: 30, rx: 6, class: 'sc-chip' });
+      T(svg, 76, 138, Q, 'sc-mono', 'middle');
+      const thinkG = G(svg);
+      const thinkBox = E(thinkG, 'rect', { x: 150, y: 118, width: 400, height: 118, rx: 8, class: 'sc-chip', 'stroke-dasharray': '5 4' });
+      const thinkLbl = T(thinkG, 160, 134, 'thinking', 'sc-small', 'start');
+      const lines = [
+        ['47', ' ×', ' 38', ' =', ' 47', ' ×', ' 40', ' −', ' 47', ' ×', ' 2'],
+        [' =', ' 1880', ' −', ' 94'],
+        [' =', ' 1786'],
+        ['Check', ':', ' 1786', ' /', ' 38', ' =', ' 47', ' ✓'],
+      ];
+      const ALL = lines.reduce((n, l) => n + l.length, 0);
+      const FIRST3 = ALL - lines[3].length;
+      const lineT = lines.map((_, i) => T(thinkG, 162, 158 + i * 22, '', 'sc-mono', 'start'));
+      const ansB = G(svg);
+      // output token meters: one forward pass for each output token
+      const MAXT = 30, BW = 420;
+      T(svg, 20, 268, 'Output tokens (one forward pass each)', 'sc-cap', 'start');
+      T(svg, 20, 292, 'normal', 'sc-small', 'start');
+      T(svg, 20, 314, 'reasoning', 'sc-small', 'start');
+      E(svg, 'rect', { x: 90, y: 283, width: BW, height: 12, rx: 4, class: 'sc-track' });
+      E(svg, 'rect', { x: 90, y: 305, width: BW, height: 12, rx: 4, class: 'sc-track' });
+      const barA = E(svg, 'rect', { x: 90, y: 283, width: 0, height: 12, rx: 4, class: 'sc-bar' });
+      const barB = E(svg, 'rect', { x: 90, y: 305, width: 0, height: 12, rx: 4, class: 'sc-bar' });
+      const nA = T(svg, 520, 293, '', 'sc-small', 'start');
+      const nB = T(svg, 520, 315, '', 'sc-small', 'start');
+
+      let shown = [0, 0, 0, 0], aTok = 0, bAns = 0;
+      const thinkCount = () => shown.reduce((s, k) => s + k, 0);
+      function answer(g, x, y, txt, mark, markCls, k) {
+        g.textContent = '';
+        if (!k) return;
+        E(g, 'rect', { x, y, width: 70, height: 30, rx: 6, class: 'sc-chip on' });
+        T(g, x + 35, y + 20, k === 1 ? txt.slice(0, 2) : txt, 'sc-mono', 'middle');
+        if (mark && k === 2) T(g, x + 82, y + 20, mark, markCls, 'start');
+      }
+      function draw() {
+        lineT.forEach((t, i) => { t.textContent = lines[i].slice(0, shown[i]).join(''); });
+        answer(ansA, 150, 38, '1776', '✗ a guess: wrong', 'sc-lbl', aTok);
+        answer(ansB, 568, 118, '1786', '✓', 'sc-acc', bAns);
+        const a = aTok, b = thinkCount() + bAns;
+        barA.setAttribute('width', (BW * a) / MAXT); barB.setAttribute('width', (BW * b) / MAXT);
+        nA.textContent = a ? `${a} tokens` : ''; nB.textContent = b ? `${b} tokens` : '';
+      }
+      function reset() {
+        shown = [0, 0, 0, 0]; aTok = 0; bAns = 0;
+        thinkG.setAttribute('opacity', 1); thinkLbl.textContent = 'thinking';
+        barB.setAttribute('class', 'sc-bar'); draw();
+      }
+      // reveal the tokens of some thinking lines over the step progress
+      function stream(idx, e) {
+        const total = idx.reduce((s, i) => s + lines[i].length, 0);
+        let n = Math.floor(e * total + 1e-6);
+        idx.forEach((i) => { const k = Math.min(lines[i].length, n); shown[i] = k; n -= k; });
+        draw();
+      }
+      reset();
+      return {
+        reset,
+        steps() {
+          return [
+            { label: 'the question', dur: 300, hold: 1800, enter: reset, say: 'Two models get the same question. Both use the same loop: predict a token, append it, repeat.' },
+            {
+              label: 'normal model', dur: 900, hold: 2600,
+              say: 'The normal model starts the answer at once. It has one forward pass for each digit, so it must guess the result. Here the guess is wrong.',
+              frame(e) { aTok = e < 0.4 ? 1 : 2; draw(); },
+            },
+            {
+              label: 'thinking', dur: 3000, hold: 2200,
+              say: 'The reasoning model first writes <strong>thinking</strong>. These are ordinary tokens. It splits the problem into small steps that it can calculate.',
+              frame(e) { stream([0, 1, 2], e); },
+            },
+            {
+              label: 'checking', dur: 1500, hold: 2200,
+              say: 'It checks its own result. Each thinking token gives one more forward pass, and later tokens can attend to the earlier results.',
+              frame(e) { stream([0, 1, 2, 3], (FIRST3 + e * lines[3].length) / ALL); },
+            },
+            {
+              label: 'answer', dur: 700, hold: 2200,
+              say: 'Now it writes the answer. The answer attends to the result in the thinking, so it is correct.',
+              frame(e) { bAns = e < 0.5 ? 1 : 2; draw(); },
+            },
+            {
+              label: 'the cost', dur: 600, hold: 3000,
+              say: () => `The cost: ${thinkCount() + 2} output tokens instead of 2. More tokens give more calculation, but the answer is slower and more expensive.`,
+              enter() { barB.setAttribute('class', 'sc-barpick'); },
+            },
+            {
+              label: 'what you see', dur: 900, hold: 3400,
+              say: 'You pay for all thinking tokens as output tokens. The API shows only a summary of the thinking, or no text. The answer is what the user sees.',
+              frame(e) { thinkG.setAttribute('opacity', 1 - 0.55 * e); if (e > 0.5) thinkLbl.textContent = 'thinking: billed, the API shows a summary'; },
+            },
+          ];
         },
       };
     },

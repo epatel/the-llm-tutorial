@@ -2,7 +2,7 @@
 
 An interactive, single-page HTML tutorial that explains what a large language model is, how it is built and trained, and how a harness turns it into an agent. The goal: give enough understanding of the model to work well with agentic setups such as Claude Code.
 
-The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sidebar navigation, keyboard paging, dark / light theme, quiz). Sixteen animated scenes show the ideas step by step: a token loop, a forward pass, gradient descent, backpropagation, BPE merges, embeddings during training, attention, the residual stream, sampling, a pretraining run, the context window, where the context lives, and the agent loop. Each scene has Play, Step, Reset, and a sentence that says what happens and why.
+The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sidebar navigation, keyboard paging, dark / light theme, quiz). Seventeen animated scenes show the ideas step by step: a token loop, a forward pass, gradient descent, backpropagation, BPE merges, embeddings during training, attention, the residual stream, sampling, a reasoning model, a pretraining run, the context window, where the context lives, and the agent loop. Each scene has Play, Step, Reset, and a sentence that says what happens and why.
 
 ## Animated overview
 
@@ -21,7 +21,7 @@ The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sideb
 | 6 | Embeddings | Embedding table, vector space, position, RAG |
 | 7 | Attention | Query / key / value, softmax, causal mask, multi-head |
 | 8 | The Transformer | Blocks, MLP, residual stream, normalization, logits, MoE |
-| 9 | Generating Text | Autoregressive loop, temperature, top-k / top-p, prefill, KV cache |
+| 9 | Generating Text | Autoregressive loop, temperature, top-k / top-p, reasoning models and thinking, prefill, KV cache |
 | 10 | Pretraining | Next-token prediction, data, scaling laws, base model |
 | 11 | Post-Training | SFT, RLHF, Constitutional AI, verifiable rewards, reasoning models |
 | 12 | Context Window | Chat format, system prompt, statelessness, where the context lives, in-context learning |
