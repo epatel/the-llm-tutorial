@@ -29,7 +29,7 @@ A scene is `<div data-scene="NAME"></div>` in section HTML. The player builds th
 - **Prose is Simplified Technical English (STE-flavored).** This includes the `say`, legend, and note text in `scenes/*.js`. Follow `../tutorials/cards/ste-rewrite.md` and `../agent-skills/ste-writing/SKILL.md`: max 25 words per descriptive sentence, active voice, no phrasal verbs, no contractions, no semicolons, no em dashes in prose, American spelling, one name for one thing. Code blocks, `<code>`, `title:` and `short:` values are out of scope.
 - Keep it `file://`-friendly: no `fetch`, no modules, no build step.
 - Inside a section `html` template literal: write a literal `${` as `\${` and a backtick as `` \` ``.
-- When you add or remove a section: renumber `num`, `title`, and the inner `<h1>`, update the static `SECTION 0 / N` placeholder, the cross-references ("section 12") in prose and glossary, the intro's part list, and the README table.
+- When you add or remove a section: renumber `num`, `title`, and the inner `<h1>`, update the static `SECTION 0 / N` placeholder, the `overviewStepOf` array (section → overview step for the sidebar link), the cross-references ("section 12") in prose and glossary, the intro's part list, and the README table.
 - Links to sibling tutorials use the live site `https://rpi5.memention.net/tutorials/...`. If the tutorial moves into `../tutorials/llm-tutorial/`, change them to relative links, load `../theme.js` instead of the local copy, keep `scenes/` next to the page, add the `llm` accent to the shared `theme.js`, add back the shell's `← All tutorials` back-link (removed here on purpose), and add a landing-page card.
 
 ## Verify a change

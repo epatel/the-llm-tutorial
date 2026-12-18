@@ -733,9 +733,9 @@
           </div>
         </div>
 
-        <a class="overview-link" href="overview.html">
+        <a class="overview-link" id="overviewLink" href="overview.html">
           <span class="ov-icon">▶</span>
-          <span><strong>Animated overview</strong><small>Neuron to agent in 9 steps</small></span>
+          <span><strong>Animated overview</strong><small id="overviewSub">Neuron to agent in 9 steps</small></span>
         </a>
 
         <div class="progress-track">
@@ -1754,9 +1754,20 @@ loop:
 
       let current = 0;
 
+      // The overview step that shows the topic of each section (index = section number).
+      const overviewSteps = ['Neuron', 'Feed-forward', 'Transformer block', 'Model', 'Text in, token out',
+        'Generation loop', 'Inference server', 'Harness', 'Agent'];
+      const overviewStepOf = [1, 6, 2, 1, 2, 5, 4, 3, 4, 6, 4, 4, 8, 7, 9, 9, 9, 9, 9];
+      function updateOverviewLink(idx) {
+        const step = overviewStepOf[idx] || 1;
+        document.getElementById('overviewLink').href = `overview.html?from=${idx}#step${step}`;
+        document.getElementById('overviewSub').textContent = `Opens at step ${step}: ${overviewSteps[step - 1]}`;
+      }
+
       function go(idx) {
         if (idx < 0 || idx >= sections.length) return;
         current = idx;
+        updateOverviewLink(idx);
 
         document.querySelectorAll('.section').forEach((el) =>
           el.classList.toggle('active', +el.dataset.index === idx)

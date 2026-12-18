@@ -109,7 +109,7 @@
   </head>
   <body>
     <div class="top">
-      <a href="index.html">← Tutorial</a>
+      <a href="index.html" id="backLink">← Tutorial</a>
       <h1>An LLM, <span>part by part</span></h1>
       <div class="spacer"></div>
       <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
@@ -545,6 +545,14 @@
       }
       themeToggle.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
       setTheme(localStorage.getItem('theme') || 'dark');
+
+      // Opened from a tutorial section: the back link returns to that section.
+      const from = new URLSearchParams(location.search).get('from');
+      if (from !== null && /^\d+$/.test(from) && +from <= 18) {
+        const back = document.getElementById('backLink');
+        back.href = 'index.html#' + from;
+        back.textContent = +from ? '← Section ' + from : '← Introduction';
+      }
 
       const m = location.hash.match(/step(\d+)/);
       go(m ? Math.min(layers.length, Math.max(1, +m[1])) - 1 : 0);
