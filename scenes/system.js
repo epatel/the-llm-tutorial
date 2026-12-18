@@ -169,7 +169,7 @@
     title: 'Animation: where the context lives',
     viewBox: '0 0 720 330',
     legend: '<span class="lg k-sys">system prompt</span><span class="lg k-tools">tool definitions</span><span class="lg k-mem">project instructions</span><span class="lg k-user">user</span><span class="lg k-asst">model answer</span>',
-    note: 'Token counts and memory sizes are illustrative. The KV cache size assumes a 70B model with grouped-query attention: about 0.33 MB for each token.',
+    note: 'Token counts and memory sizes are illustrative. The KV cache size assumes a 70B model with grouped-query attention: about 0.33 MB for each token. The 5-minute cache time is the default of the Claude API.',
     build(S) {
       const svg = S.svg;
       const LIMIT = 256, MB_PER_TOKEN = 0.33;
@@ -186,11 +186,19 @@
       E(svg, 'rect', { x: 490, y: 282, width: 198, height: 8, rx: 4, class: 'sc-track' });
       const useBar = E(svg, 'rect', { x: 490, y: 282, width: 0, height: 8, rx: 4, class: 'sc-barpick' });
       const useT = T(svg, 589, 305, '', 'sc-small');
+      // The network boundary: the harness runs on your machine, the model in a data center.
+      T(svg, 131, 20, 'Your machine', 'sc-cap');
+      T(svg, 589, 20, 'Data center', 'sc-cap');
+      E(svg, 'line', { x1: 359, y1: 26, x2: 359, y2: 318, class: 'sc-limit' });
+      T(svg, 359, 20, 'network', 'sc-gradtxt');
+      const labelBg = (y, w) => E(svg, 'rect', { x: 359 - w / 2, y: y - 12, width: w, height: 17, rx: 4, style: 'fill: var(--bg)' });
       const reqP = arrow(svg, 'M246 120 H472');
       const resP = arrow(svg, 'M472 205 H248');
-      T(svg, 359, 108, 'request: the full context', 'sc-small');
-      T(svg, 359, 193, 'response: only the new tokens', 'sc-small');
+      labelBg(108, 136); T(svg, 359, 108, 'request: the full context', 'sc-small');
+      labelBg(193, 160); T(svg, 359, 193, 'response: only the new tokens', 'sc-small');
+      const apiBg = labelBg(252, 0);
       const apiT = T(svg, 359, 252, '', 'sc-small');
+      const setApi = (t) => { apiT.textContent = t; apiBg.setAttribute('width', t ? t.length * 5.6 + 14 : 0); apiBg.setAttribute('x', 359 - (t ? t.length * 5.6 + 14 : 0) / 2); };
       const dyn = G(svg);
       const pkt = G(svg, { opacity: 0 });
 
@@ -205,7 +213,7 @@
       function reset() {
         conv = ['sys', 'tools', 'mem'].map((kind) => ({ kind, k: K[kind], lbl: NAME[kind] }));
         srv = []; kvAlpha = 1; cacheLbl = ''; strip = false;
-        pkt.setAttribute('opacity', 0); apiT.textContent = '';
+        pkt.setAttribute('opacity', 0); setApi('');
         draw();
       }
       function draw() {
@@ -232,7 +240,7 @@
         if (cacheLbl) {
           const x1 = 497 + (cacheLbl === 'reuse' ? reused : total(srv)) * SX;
           E(dyn, 'path', { d: `M497 189 v4 H${x1} v-4`, class: 'sc-bracket' });
-          T(dyn, 497, 207, cacheLbl === 'reuse' ? 'reused from the prompt cache' : 'prompt cache: kept a few minutes', 'sc-small', 'start');
+          T(dyn, 497, 207, cacheLbl === 'reuse' ? 'reused from the prompt cache' : 'prompt cache: kept 5 minutes', 'sc-small', 'start');
         }
         const kvTok = srv.filter((b) => b.fill > 0).reduce((s, b) => s + b.k * (b.part == null ? 1 : b.part) * b.fill, 0);
         T(dyn, 680, 129, kvTok ? `≈ ${(kvTok * MB_PER_TOKEN).toFixed(1)} GB` : '', 'sc-small', 'end');
@@ -265,7 +273,7 @@
             label: 'request', dur: 1300, hold: n === 1 ? 1800 : 900,
             say: n === 1 ? 'The harness sends the <strong>full context</strong> to the server. The request is all the server gets.'
               : 'The harness sends the full context <strong>again</strong>, from the system prompt to the new message. The API keeps no conversation between requests.',
-            enter() { packet(conv); pkt.setAttribute('opacity', 1); apiT.textContent = n > 1 ? 'the API keeps no state between requests' : ''; },
+            enter() { packet(conv); pkt.setAttribute('opacity', 1); setApi(n > 1 ? 'the API keeps no state between requests' : ''); },
             frame(e) { along(pkt, reqP, e); if (e >= 1) pkt.setAttribute('opacity', 0); },
           },
           {
@@ -275,7 +283,7 @@
             enter() {
               const old = srv.length;
               srv = conv.map((b, i) => ({ kind: b.kind, k: b.k, fill: i < old ? 1 : 0, reused: i < old }));
-              strip = true; kvAlpha = 1; cacheLbl = n > 1 ? 'reuse' : ''; apiT.textContent = '';
+              strip = true; kvAlpha = 1; cacheLbl = n > 1 ? 'reuse' : ''; setApi('');
             },
             frame(e) {
               const todo = srv.filter((b) => !b.reused);
@@ -298,8 +306,8 @@
           },
           {
             label: 'request ends', dur: 900, hold: n === 1 ? 3000 : 1400,
-            say: n === 1 ? 'The request ends. The server frees the tokens. It keeps the KV cache for a few minutes only, as a <strong>prompt cache</strong>. The weights did not change: the model learned nothing.'
-              : 'The request ends again. The server keeps only a short-lived cache. The harness keeps the conversation.',
+            say: n === 1 ? 'The request ends. The server keeps the KV cache in memory next to the GPUs, as a <strong>prompt cache</strong>, for 5 minutes. The weights did not change: the model learned nothing.'
+              : 'The request ends again. Each use of the prompt cache starts its 5 minutes again. The harness on your machine keeps the conversation.',
             enter() { strip = false; srv.forEach((b) => { b.part = null; }); },
             frame(e) { kvAlpha = 1 - 0.55 * e; cacheLbl = e > 0.5 ? 'keep' : ''; draw(); },
           },
@@ -309,11 +317,11 @@
         reset,
         steps() {
           return [
-            { label: 'start', dur: 300, hold: 1600, say: 'The context lives in two places. The harness keeps the conversation. The server holds it only while it calculates.', enter: reset },
+            { label: 'start', dur: 300, hold: 1600, say: 'The context lives in two places. The harness on your machine keeps the conversation. The server in the data center holds it only for a short time.', enter: reset },
             ...turn(1), ...turn(2), ...turn(3),
             {
               label: 'cache expires', dur: 1200, hold: 2600,
-              say: 'No new request comes for some minutes. The prompt cache expires, and the GPU memory is empty. Only the harness still has the conversation.',
+              say: 'No new request comes for 5 minutes. The prompt cache expires, and the server memory is empty. The next request must calculate the full context again.',
               frame(e) { kvAlpha = 0.45 * (1 - e); cacheLbl = e < 0.5 ? 'keep' : ''; if (e >= 1) srv = []; draw(); },
             },
             {
