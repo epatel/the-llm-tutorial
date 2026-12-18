@@ -397,7 +397,7 @@
         <label>temperature <input type="range" min="0.05" max="2.5" step="0.05" value="1" data-k="t"><span class="val" data-v="t"></span></label>
         <label>top-k <input type="range" min="1" max="8" step="1" value="8" data-k="k"><span class="val" data-v="k"></span></label>
       </div>`,
-    note: 'The logits are invented for this example. Set the temperature to 0.05: the pick is always "mat". Set it to 2.5: unlikely tokens appear. Set top-k to 3: only three tokens can win.',
+    note: 'This example uses invented logits. Set the temperature to 0.05: the pick is always "mat". Set it to 2.5: unlikely tokens appear. Set top-k to 3: only three tokens can win.',
     build(S) {
       const svg = S.svg;
       const tokens = ['mat', 'floor', 'sofa', 'bed', 'roof', 'keyboard', 'moon', 'banana'];

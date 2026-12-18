@@ -2,7 +2,7 @@
 
 An interactive, single-page HTML tutorial that explains what a large language model is, how it is built and trained, and how a harness turns it into an agent. The goal: give enough understanding of the model to work well with agentic setups such as Claude Code.
 
-The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sidebar navigation, keyboard paging, dark / light theme, quiz). Fifteen animated scenes show the ideas step by step: a token loop, a forward pass, gradient descent, backpropagation, BPE merges, embeddings during training, attention, the residual stream, sampling, a pretraining run, the context window, and the agent loop. Each scene has Play, Step, Reset, and a sentence that says what happens and why.
+The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sidebar navigation, keyboard paging, dark / light theme, quiz). Sixteen animated scenes show the ideas step by step: a token loop, a forward pass, gradient descent, backpropagation, BPE merges, embeddings during training, attention, the residual stream, sampling, a pretraining run, the context window, where the context lives, and the agent loop. Each scene has Play, Step, Reset, and a sentence that says what happens and why.
 
 ## Animated overview
 
@@ -24,7 +24,7 @@ The format follows the tutorials at https://rpi5.memention.net/tutorials/ (sideb
 | 9 | Generating Text | Autoregressive loop, temperature, top-k / top-p, prefill, KV cache |
 | 10 | Pretraining | Next-token prediction, data, scaling laws, base model |
 | 11 | Post-Training | SFT, RLHF, Constitutional AI, verifiable rewards, reasoning models |
-| 12 | Context Window | Chat format, system prompt, statelessness, in-context learning |
+| 12 | Context Window | Chat format, system prompt, statelessness, where the context lives, in-context learning |
 | 13 | Inference | Hosted vs local, quantization, TTFT, tokens per second |
 | 14 | Limits | Hallucination, knowledge cutoff, prompt injection, and their causes |
 | 15 | Tool Use | Tool definitions, tool_use / tool_result, MCP |
@@ -55,6 +55,6 @@ theme.js           # color tokens (copy of the shared tutorials theme.js, plus t
 scenes/core.js     # the scene player: frame, controls, narration, autoplay on screen
 scenes/model.js    # sections 1 to 4: generation loop, neuron, network, gradient descent, backprop
 scenes/text.js     # sections 5 to 9: BPE, tokenizer, embeddings, attention, Transformer, sampling
-scenes/system.js   # sections 10 to 16: pretraining, context window, tool use, agent loop
+scenes/system.js   # sections 10 to 16: pretraining, context window, where the context lives, agent loop
 favicon.svg        # the icon (favicon.ico and apple-touch-icon.png are made from it)
 ```

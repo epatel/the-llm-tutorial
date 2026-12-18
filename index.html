@@ -146,7 +146,8 @@
       .nav-link.active .nav-num { background: var(--accent); color: var(--on-accent); }
 
 
-      .main { padding: 48px 64px 96px; max-width: 980px; margin: 0 auto; width: 100%; }
+      /* min-width: 0 lets wide code blocks scroll instead of widening the grid column */
+      .main { padding: 48px 64px 96px; max-width: 980px; margin: 0 auto; width: 100%; min-width: 0; }
 
       .topbar {
         display: flex;
@@ -625,6 +626,7 @@
       }
       .transcript:empty::before { content: 'Transcript appears here.'; color: var(--text-muted); }
       .transcript li { margin: 3px 0; display: flex; gap: 10px; align-items: baseline; }
+      .transcript li > :last-child { min-width: 0; overflow-wrap: anywhere; }
       .transcript code { font-size: 12px; background: none; padding: 0; color: var(--text); }
       .tr-who { flex: 0 0 64px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
       .tr-user .tr-who { color: #51cf66; } .tr-harness .tr-who { color: var(--text-dim); }
@@ -1279,7 +1281,7 @@ repeat:
               <li><strong>User messages.</strong> The text from the person, and tool results.</li>
               <li><strong>Assistant messages.</strong> The earlier answers of the model, and its tool calls.</li>
             </ul>
-            <p>The API is <strong>stateless</strong>. The model does not store the conversation. On each turn, the harness sends the full history again. The model reads it from the start. (The KV cache and prompt caching make this faster, but the principle does not change.)</p>
+            <p>The API is <strong>stateless</strong>. The model does not store the conversation. On each turn, the harness sends the full history again. The model reads it from the start. The KV cache and prompt caching make this faster, but the principle does not change. The next part shows where each copy of the context lives.</p>
             ${codeBlock('json', `{
   "model": "claude-opus-5-5",
   "max_tokens": 1024,
@@ -1290,6 +1292,44 @@ repeat:
     { "role": "user",      "content": "And how is that different from merge?" }
   ]
 }`)}
+
+            <h3>Where does the context live?</h3>
+            <p>The word "context" has more than one meaning. A model with a "256k context" has a <strong>limit</strong>: one request can contain at most 256,000 tokens, input and output together. <strong>The context</strong> itself is the list of tokens in one request. It is never in the weights.</p>
+
+            <div data-scene="ctxlive"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Place</th><th>What it holds</th><th>How long</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Harness</strong></td><td>The conversation as text: system prompt, tool definitions, messages, and tool results.</td><td>The full session. This is the only lasting copy.</td></tr>
+                  <tr><td><strong>Request</strong></td><td>The full context. The harness sends it again on every turn.</td><td>One request.</td></tr>
+                  <tr><td><strong>GPU memory on the server</strong></td><td>The token IDs and the KV cache (section 9).</td><td>During the request. A prompt cache can keep the KV cache for some minutes.</td></tr>
+                  <tr><td><strong>Weights</strong></td><td>General knowledge from training. Nothing from your conversation.</td><td>Until the next model version.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>Three things set the maximum size of the context window:</p>
+            <ul>
+              <li><strong>Training.</strong> The model learned token positions only up to a maximum length. After that length, its output becomes unreliable.</li>
+              <li><strong>Memory.</strong> The KV cache grows with each token. For a 70B model, it is about 0.33 MB for each token. So 256,000 tokens need about 85 GB of GPU memory for one conversation. This is more than the weights need at 4 bits (section 13).</li>
+              <li><strong>Compute.</strong> Each new token attends to all earlier tokens (section 7). Long contexts are slower and cost more.</li>
+            </ul>
+
+            <p>Other phrases use the same word:</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Phrase</th><th>Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Context window</strong></td><td>The maximum number of tokens in one request.</td></tr>
+                  <tr><td><strong>The context</strong></td><td>The tokens in one request.</td></tr>
+                  <tr><td><strong>Context engineering</strong></td><td>The choice of what goes into the context (section 16).</td></tr>
+                  <tr><td><strong>In-context learning</strong></td><td>Learning from examples in the prompt, with no change to the weights (below).</td></tr>
+                  <tr><td><strong>Contextual embedding</strong></td><td>The vector of a token after attention. The tokens around it change it (sections 6 and 7).</td></tr>
+                </tbody>
+              </table>
+            </div>
 
             <h3>In-context learning</h3>
             <p>A model can learn a new task from the prompt alone, without a change to the weights. If you show three examples of a format, the model copies the format. This is <strong>in-context learning</strong> (or <em>few-shot prompting</em>). It is the base of <strong>prompt engineering</strong> and <strong>context engineering</strong>. The text that you put in the context is the main way to control the model.</p>
@@ -1322,7 +1362,7 @@ repeat:
                 <tbody>
                   <tr><td><strong>Time to first token</strong> (TTFT)</td><td>The wait until the answer starts. The prefill phase controls it. A long prompt gives a longer wait.</td></tr>
                   <tr><td><strong>Tokens per second</strong></td><td>The speed of the decode phase. Memory bandwidth usually limits it.</td></tr>
-                  <tr><td><strong>Input and output tokens</strong></td><td>APIs count them separately. Output tokens usually cost more. The model reads the input in one parallel pass, but it makes the output one token at a time, and this uses the GPU less efficiently.</td></tr>
+                  <tr><td><strong>Input and output tokens</strong></td><td>APIs count them separately. Output tokens usually cost more. The model reads the input in one parallel pass. It makes the output one token at a time, and this uses the GPU less efficiently.</td></tr>
                   <tr><td><strong>Batching</strong></td><td>The server runs many requests at the same time on one GPU. This makes the cost per token lower.</td></tr>
                   <tr><td><strong>Streaming</strong></td><td>The server sends each token when it is ready. The user sees the answer grow.</td></tr>
                 </tbody>

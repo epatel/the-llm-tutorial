@@ -1,4 +1,4 @@
-/* scenes/system.js: pretraining (10), context window (12), tool use and agent loop (15, 16). */
+/* scenes/system.js: pretraining (10), context window and where the context lives (12), tool use and agent loop (15, 16). */
 (function () {
   const { E, G, T, box, arrow, dot, along, lerp, sub, fmt, pcol, seeded } = Scenes.h;
 
@@ -161,6 +161,171 @@
     },
   });
 
+  // ---------- 12. Where the context lives ----------
+  // The harness keeps the only lasting copy. Each request carries the full
+  // context to the server. The server holds tokens and the KV cache in GPU
+  // memory only while it works (plus a short-lived prompt cache).
+  Scenes.def('ctxlive', {
+    title: 'Animation: where the context lives',
+    viewBox: '0 0 720 330',
+    legend: '<span class="lg k-sys">system prompt</span><span class="lg k-tools">tool definitions</span><span class="lg k-mem">project instructions</span><span class="lg k-user">user</span><span class="lg k-asst">model answer</span>',
+    note: 'Token counts and memory sizes are illustrative. The KV cache size assumes a 70B model with grouped-query attention: about 0.33 MB for each token.',
+    build(S) {
+      const svg = S.svg;
+      const LIMIT = 256, MB_PER_TOKEN = 0.33;
+      // ----- static frame -----
+      box(svg, 20, 30, 222, 285, 'Harness (e.g. Claude Code)');
+      T(svg, 131, 66, 'conversation: the only lasting copy', 'sc-small');
+      box(svg, 478, 30, 222, 285, 'Inference server');
+      E(svg, 'rect', { x: 490, y: 56, width: 198, height: 160, rx: 7, class: 'sc-chip', 'stroke-dasharray': '4 4' });
+      T(svg, 498, 72, 'GPU memory, during the request', 'sc-small', 'start');
+      T(svg, 498, 95, 'tokens', 'sc-small', 'start');
+      T(svg, 498, 129, 'KV cache', 'sc-small', 'start');
+      box(svg, 490, 226, 198, 40);
+      T(svg, 589, 251, 'weights: fixed during use', 'sc-lbl');
+      E(svg, 'rect', { x: 490, y: 282, width: 198, height: 8, rx: 4, class: 'sc-track' });
+      const useBar = E(svg, 'rect', { x: 490, y: 282, width: 0, height: 8, rx: 4, class: 'sc-barpick' });
+      const useT = T(svg, 589, 305, '', 'sc-small');
+      const reqP = arrow(svg, 'M246 120 H472');
+      const resP = arrow(svg, 'M472 205 H248');
+      T(svg, 359, 108, 'request: the full context', 'sc-small');
+      T(svg, 359, 193, 'response: only the new tokens', 'sc-small');
+      const apiT = T(svg, 359, 252, '', 'sc-small');
+      const dyn = G(svg);
+      const pkt = G(svg, { opacity: 0 });
+
+      // ----- state -----
+      let conv, srv, kvAlpha, cacheLbl, strip;
+      // conv: blocks in the harness. srv: blocks on the server, each with
+      // fill (0..1 calculated) and reused (from the prompt cache).
+      const K = { sys: 4, tools: 10, mem: 3, user: 1, asst: 2 };
+      const NAME = { sys: 'system prompt', tools: 'tool definitions', mem: 'CLAUDE.md' };
+      const total = (a) => a.reduce((s, b) => s + b.k * (b.part == null ? 1 : b.part), 0);
+      const SX = 186 / 30; // px per 1k tokens on the server strip
+      function reset() {
+        conv = ['sys', 'tools', 'mem'].map((kind) => ({ kind, k: K[kind], lbl: NAME[kind] }));
+        srv = []; kvAlpha = 1; cacheLbl = ''; strip = false;
+        pkt.setAttribute('opacity', 0); apiT.textContent = '';
+        draw();
+      }
+      function draw() {
+        dyn.textContent = '';
+        conv.forEach((b, i) => {
+          const y = 76 + i * 23, a = b.part == null ? 1 : b.part;
+          E(dyn, 'rect', { x: 34, y, width: 194 * a, height: 19, rx: 4, class: 'ctx k-' + b.kind });
+          if (a > 0.6) T(dyn, 42, y + 13.5, b.lbl, 'sc-small sc-ink', 'start');
+          T(dyn, 222, y + 13.5, b.k + 'k', 'sc-small sc-ink', 'end');
+        });
+        let x = 497;
+        srv.forEach((b) => {
+          const w = b.k * SX * (b.part == null ? 1 : b.part);
+          if (strip) E(dyn, 'rect', { x, y: 101, width: w, height: 14, class: 'ctx k-' + b.kind });
+          const h = 50 * b.fill;
+          if (h > 0.5) {
+            E(dyn, 'rect', { x, y: 135 + 50 - h, width: w, height: h, class: 'ctx k-' + b.kind, opacity: kvAlpha * (b.reused ? 0.55 : 0.9) });
+          }
+          x += w;
+        });
+        // the layer lines across the KV cache
+        if (srv.some((b) => b.fill > 0)) for (let l = 1; l < 8; l++) E(dyn, 'line', { x1: 497, x2: x, y1: 135 + l * 6.25, y2: 135 + l * 6.25, stroke: 'var(--bg)', 'stroke-width': 1, opacity: kvAlpha });
+        const reused = srv.filter((b) => b.reused).reduce((s, b) => s + b.k, 0);
+        if (cacheLbl) {
+          const x1 = 497 + (cacheLbl === 'reuse' ? reused : total(srv)) * SX;
+          E(dyn, 'path', { d: `M497 189 v4 H${x1} v-4`, class: 'sc-bracket' });
+          T(dyn, 497, 207, cacheLbl === 'reuse' ? 'reused from the prompt cache' : 'prompt cache: kept a few minutes', 'sc-small', 'start');
+        }
+        const kvTok = srv.filter((b) => b.fill > 0).reduce((s, b) => s + b.k * (b.part == null ? 1 : b.part) * b.fill, 0);
+        T(dyn, 680, 129, kvTok ? `≈ ${(kvTok * MB_PER_TOKEN).toFixed(1)} GB` : '', 'sc-small', 'end');
+        const used = strip ? total(srv) : 0;
+        useBar.setAttribute('width', 198 * Math.min(1, used / LIMIT));
+        useT.textContent = used ? `this request: ${Math.round(used)}k of ${LIMIT}k tokens` : `context window: ${LIMIT}k tokens per request`;
+      }
+      function packet(blocks) {
+        pkt.textContent = '';
+        const n = total(blocks), w = Math.max(12, n * 2.4);
+        let x = -w / 2;
+        blocks.forEach((b) => {
+          const bw = (b.k / n) * w;
+          E(pkt, 'rect', { x, y: -8, width: bw, height: 16, class: 'ctx k-' + b.kind });
+          x += bw;
+        });
+        T(pkt, 0, 22, `${Math.round(n)}k tokens`, 'sc-small');
+      }
+      const ans = ['port 8080', 'set in config.yaml', 'yes, edit it there'];
+      function turn(n) {
+        return [
+          {
+            label: `turn ${n}: the user writes`, dur: 700, hold: n === 1 ? 1800 : 1000,
+            say: n === 1 ? 'The harness builds the context: system prompt, tool definitions, and CLAUDE.md. Then the user writes a message. The harness adds it.'
+              : `Turn ${n}: the user writes again. The harness adds the message to the end of its copy.`,
+            enter() { conv.push({ kind: 'user', k: K.user, lbl: `user: message ${n}`, part: 0 }); },
+            frame(e) { conv[conv.length - 1].part = e; draw(); },
+          },
+          {
+            label: 'request', dur: 1300, hold: n === 1 ? 1800 : 900,
+            say: n === 1 ? 'The harness sends the <strong>full context</strong> to the server. The request is all the server gets.'
+              : 'The harness sends the full context <strong>again</strong>, from the system prompt to the new message. The API keeps no conversation between requests.',
+            enter() { packet(conv); pkt.setAttribute('opacity', 1); apiT.textContent = n > 1 ? 'the API keeps no state between requests' : ''; },
+            frame(e) { along(pkt, reqP, e); if (e >= 1) pkt.setAttribute('opacity', 0); },
+          },
+          {
+            label: 'prefill', dur: n === 1 ? 1800 : 1200, hold: n === 1 ? 2200 : 2000,
+            say: n === 1 ? '<strong>Prefill</strong>: the model reads all tokens in one parallel pass. Attention stores keys and values for each token in the <strong>KV cache</strong>, in GPU memory.'
+              : 'The start of the context did not change, so the server <strong>reuses</strong> its KV cache from the prompt cache. It calculates only the new message.',
+            enter() {
+              const old = srv.length;
+              srv = conv.map((b, i) => ({ kind: b.kind, k: b.k, fill: i < old ? 1 : 0, reused: i < old }));
+              strip = true; kvAlpha = 1; cacheLbl = n > 1 ? 'reuse' : ''; apiT.textContent = '';
+            },
+            frame(e) {
+              const todo = srv.filter((b) => !b.reused);
+              const per = 1 / todo.length;
+              todo.forEach((b, i) => { b.fill = Math.min(1, Math.max(0, (e - i * per) / per)); });
+              draw();
+            },
+          },
+          {
+            label: 'decode', dur: 1600, hold: 1600,
+            say: '<strong>Decode</strong>: the model writes the answer one token at a time. Each new token adds its keys and values to the KV cache.',
+            enter() { cacheLbl = ''; srv.push({ kind: 'asst', k: K.asst, fill: 1, part: 0 }); },
+            frame(e) { srv[srv.length - 1].part = e; draw(); },
+          },
+          {
+            label: 'response', dur: 1100, hold: n === 1 ? 1800 : 900,
+            say: 'The response carries only the new tokens. The harness adds the answer to its copy of the conversation.',
+            enter() { const a = srv[srv.length - 1]; a.part = null; packet([{ kind: 'asst', k: K.asst }]); pkt.setAttribute('opacity', 1); conv.push({ kind: 'asst', k: K.asst, lbl: `model: ${ans[n - 1]}`, part: 0 }); },
+            frame(e) { along(pkt, resP, e); conv[conv.length - 1].part = sub(e, 0.85, 1); if (e >= 1) pkt.setAttribute('opacity', 0); draw(); },
+          },
+          {
+            label: 'request ends', dur: 900, hold: n === 1 ? 3000 : 1400,
+            say: n === 1 ? 'The request ends. The server frees the tokens. It keeps the KV cache for a few minutes only, as a <strong>prompt cache</strong>. The weights did not change: the model learned nothing.'
+              : 'The request ends again. The server keeps only a short-lived cache. The harness keeps the conversation.',
+            enter() { strip = false; srv.forEach((b) => { b.part = null; }); },
+            frame(e) { kvAlpha = 1 - 0.55 * e; cacheLbl = e > 0.5 ? 'keep' : ''; draw(); },
+          },
+        ];
+      }
+      return {
+        reset,
+        steps() {
+          return [
+            { label: 'start', dur: 300, hold: 1600, say: 'The context lives in two places. The harness keeps the conversation. The server holds it only while it calculates.', enter: reset },
+            ...turn(1), ...turn(2), ...turn(3),
+            {
+              label: 'cache expires', dur: 1200, hold: 2600,
+              say: 'No new request comes for some minutes. The prompt cache expires, and the GPU memory is empty. Only the harness still has the conversation.',
+              frame(e) { kvAlpha = 0.45 * (1 - e); cacheLbl = e < 0.5 ? 'keep' : ''; if (e >= 1) srv = []; draw(); },
+            },
+            {
+              label: 'the limit', dur: 300, hold: 3200,
+              say: () => `The context window limit (here ${LIMIT}k tokens) applies to one request: input plus output. This conversation uses ${total(conv)}k. When it comes near the limit, the harness must compact it.`,
+            },
+          ];
+        },
+      };
+    },
+  });
+
   // ---------- 15 / 16. Tool use and the agent loop ----------
   const scripts = {
     port: [
@@ -179,7 +344,7 @@
       ['m>h', 'tool_use: bash("npm test")', 'model', 'The model decides to run the tests first, to see the failure.'],
       ['h>t', 'npm test', 'harness', 'Running tests is on the allow list, so the harness runs it without a question.'],
       ['t>h', 'FAIL sum.test.js: expected 3, got 2', 'tool', 'The tool result shows a real failure. The model does not have to guess.'],
-      ['h>m', 'tool_result', 'harness', 'The result goes into the context. The model is called again.'],
+      ['h>m', 'tool_result', 'harness', 'The harness adds the result to the context and calls the model again.'],
       ['m>h', 'tool_use: read_file("src/sum.js")', 'model', 'The model reads the code under test.'],
       ['h>t', 'read src/sum.js', 'harness', 'The harness reads the file.'],
       ['t>h', 'return a + b - 1', 'tool', 'The bug is visible: "- 1".'],
@@ -188,8 +353,8 @@
       ['h>u', 'Allow edit of src/sum.js?', 'harness', 'Edits need approval in this <strong>permission mode</strong>. The harness asks the user.'],
       ['u>h', 'Yes', 'user', 'The user approves the edit.'],
       ['h>t', 'edit src/sum.js', 'harness', 'The harness changes the file.'],
-      ['t>h', 'ok', 'tool', 'The edit is done.'],
-      ['h>m', 'tool_result', 'harness', 'The model is called again.'],
+      ['t>h', 'ok', 'tool', 'The tool changes the file.'],
+      ['h>m', 'tool_result', 'harness', 'The harness calls the model again.'],
       ['m>h', 'tool_use: bash("npm test")', 'model', 'The model checks its own work: it runs the tests again.'],
       ['h>t', 'npm test', 'harness', 'The harness runs the tests.'],
       ['t>h', 'PASS 12 tests', 'tool', 'All tests pass. Now the result is a fact, not a guess.'],
