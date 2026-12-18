@@ -99,7 +99,7 @@ window.Scenes = (function () {
     const bar = def.bar === false ? '' : `
       <div class="scene-bar">
         <button class="sbtn" data-a="play" aria-label="Play">▶ Play</button>
-        <button class="sbtn ghost" data-a="step">Step</button>
+        <button class="sbtn ghost" data-a="step" title="Play one step, then pause">Step</button>
         <button class="sbtn ghost" data-a="reset">↺ Reset</button>
         <span class="scene-speed" role="group" aria-label="Speed">
           <button class="sbtn ghost" data-s="0.5">½×</button><button class="sbtn ghost on" data-s="1">1×</button><button class="sbtn ghost" data-s="2">2×</button>
@@ -147,6 +147,9 @@ window.Scenes = (function () {
     function setPlaying(p) {
       playing = p;
       if (playBtn) playBtn.textContent = p ? '❚❚ Pause' : '▶ Play';
+      // While a scene plays by itself, a screen reader would read every
+      // caption. Announce captions only when the reader steps or pauses.
+      sayEl.setAttribute('aria-live', p && !stepOnce ? 'off' : 'polite');
       schedule();
     }
     function schedule() {
@@ -184,7 +187,7 @@ window.Scenes = (function () {
       setPlaying(true);
     }
     function step() {
-      if (playing) { setPlaying(false); userPaused = true; return; }
+      if (playing) { stepOnce = true; userPaused = true; sayEl.setAttribute('aria-live', 'polite'); return; }
       if (ended) doReset(false);
       if (pendingAdvance || (cur && el >= (cur.dur == null ? 900 : cur.dur))) { pendingAdvance = false; if (!nextStep()) return; }
       if (!cur && !nextStep()) return;

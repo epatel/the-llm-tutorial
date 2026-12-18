@@ -195,7 +195,7 @@
       ['t>h', 'PASS 12 tests', 'tool', 'All tests pass. Now the result is a fact, not a guess.'],
       ['h>m', 'tool_result', 'harness', 'The model sees the passing tests.'],
       ['m>h', 'Fixed: removed "- 1" in sum.js. Tests pass.', 'model', 'The model writes the final answer. The stop_reason is end_turn.'],
-      ['h>u', 'Fixed. Tests pass.', 'harness', 'The harness shows the answer. The model called the harness 5 times for this one task.'],
+      ['h>u', 'Fixed. Tests pass.', 'harness', 'The harness shows the answer. The harness called the model 5 times for this one task.'],
     ],
   };
   Scenes.def('agent', (el) => ({

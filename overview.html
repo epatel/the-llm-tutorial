@@ -267,42 +267,44 @@
         },
         {
           name: 'Text in, token out', title: 'Text in, one token out', more: 5,
-          frame: [-3520, -880, 6800, 1760],
+          frame: [-1900, -700, 4100, 2250],
           text: 'The model reads and writes numbers, not text. The <strong>tokenizer</strong> changes the text into token IDs. At the end, <strong>softmax</strong> changes the scores into probabilities, and the <strong>sampler</strong> picks one token.',
           build(L, s, f) {
             T(L.core, -1740, -600, 'Model', f * 1.1, 'ttl', 'start');
-            R(L.core, -3400, -200, 1100, 400, 'part');
-            T(L.core, -2850, -240, 'The text so far', f, 'ttl');
-            T(L.core, -2850, 30, 'The cat sat on the', f * 0.68, 'mono');
-            R(L.core, -2200, -200, 470, 400, 'part hot');
-            T(L.core, -1965, 25, 'Tokenizer', f * 0.62, 'ttl');
-            W(L.core, 'M-2300 0 H-2210', 30);
-            W(L.core, 'M-1730 0 H-1650', 30);
-            T(L.core, -1690, -60, 'IDs', f * 0.5, 'dim');
-            R(L.core, 1350, -340, 720, 680, 'part');
-            T(L.core, 1710, -380, 'Probabilities', f, 'ttl');
+            // bottom row, left: text -> tokenizer -> up into the embedding table
+            R(L.core, -1760, 850, 1000, 400, 'part');
+            T(L.core, -1260, 815, 'The text so far', f * 0.9, 'ttl');
+            T(L.core, -1260, 1075, 'The cat sat on the', f * 0.72, 'mono');
+            R(L.core, -620, 850, 470, 400, 'part hot');
+            T(L.core, -385, 1075, 'Tokenizer', f * 0.72, 'ttl');
+            W(L.core, 'M-760 1050 H-630', 30);
+            W(L.core, 'M-385 848 V700 H-1450 V250', 30);
+            T(L.core, -900, 660, 'token IDs', f * 0.55, 'dim');
+            // bottom row, right: output head -> probabilities -> sampler
+            W(L.core, 'M950 242 V750', 30);
+            R(L.core, 560, 760, 720, 640, 'part');
+            T(L.core, 920, 728, 'Probabilities', f * 0.9, 'ttl');
             [['mat', 0.46], ['floor', 0.18], ['sofa', 0.14], ['bed', 0.12], ['roof', 0.1]].forEach(([t, p], i) => {
-              T(L.core, 1540, -205 + i * 120, t, f * 0.75, 'mono', 'end');
-              R(L.core, 1570, -255 + i * 120, 440 * p * 2, 70, i ? 'bar' : 'bar top', 8);
+              T(L.core, 730, 900 + i * 110, t, f * 0.6, 'mono', 'end');
+              R(L.core, 750, 856 + i * 110, 500 * p * 2, 60, i ? 'bar' : 'bar top', 8);
             });
-            W(L.core, 'M1142 0 H1340', 30);
-            R(L.core, 2350, -200, 620, 400, 'part hot');
-            T(L.core, 2660, -40, 'Sampler', f * 0.85, 'ttl');
-            T(L.core, 2660, 110, '" mat"', f * 1.1, 'mono acc');
-            W(L.core, 'M2072 0 H2340', 30);
+            W(L.core, 'M1282 1080 H1440', 30);
+            R(L.core, 1450, 880, 560, 400, 'part hot');
+            T(L.core, 1730, 1040, 'Sampler', f * 0.8, 'ttl');
+            T(L.core, 1730, 1180, '" mat"', f * 0.95, 'mono acc');
           },
         },
         {
           name: 'Generation loop', title: 'The generation loop', more: 9,
-          frame: [-3660, -980, 7080, 2620],
+          frame: [-2000, -800, 4300, 2850],
           text: 'One pass gives only one token. The program <strong>appends</strong> the token to the text and runs the model again, with all the tokens. This loop writes the full answer, one token at a time, until an end-of-turn token.',
           build(L, s, f) {
-            const d = 'M2660 205 V1250 H-2850 V215';
+            const d = 'M1730 1285 V1720 H-1260 V1262';
             W(L.core, d, 40, { w: 1.5 });
-            T(L.core, -100, 1430, 'append the new token, then run the model again', f, 'dim');
+            T(L.core, 235, 1880, 'append the new token, then run the model again', f * 0.9, 'dim');
             mover(L.core, d, 40, 7, (g) => {
-              R(g, -260, -110, 520, 220, 'chip on', 40);
-              T(g, 0, 40, '" mat"', 120, 'mono acc');
+              R(g, -200, -85, 400, 170, 'chip on', 30);
+              T(g, 0, 30, '" mat"', 95, 'mono acc');
             });
           },
         },
@@ -315,15 +317,15 @@
               const x = -3700 + i * 900;
               R(L.core, x, -2300, 700, 360, 'part hot', 40);
               T(L.core, x + 350, -2075, 'GPU ' + (i + 1), f * 0.9, 'mono');
-              W(L.core, `M${x + 350} -1935 V-1000`, 60, { arrow: false, speed: 0.5 });
+              W(L.core, `M${x + 350} -1935 L${-1500 + i * 357} -570`, 60, { arrow: false, speed: 0.5 });
             }
             T(L.core, -4650, -2420, 'The weights are split across 8 GPUs', f, 'dim', 'start');
             R(L.core, -4650, -260, 520, 520, 'part hot');
             T(L.core, -4390, 40, 'API', f * 1.2, 'ttl');
-            W(L.core, 'M-4125 0 H-3410', 70);
-            R(L.core, 1700, 1650, 2650, 460, 'part hot');
-            T(L.core, 3025, 1850, 'KV cache', f * 0.8, 'ttl');
-            T(L.core, 3025, 2010, 'keys and values of earlier tokens', f * 0.5, 'dim');
+            W(L.core, 'M-4125 0 H-2600 V1050 H-1775', 70);
+            R(L.core, 2500, 1100, 1850, 520, 'part hot');
+            T(L.core, 3425, 1310, 'KV cache', f * 0.8, 'ttl');
+            T(L.core, 3425, 1480, 'keys and values of earlier tokens', f * 0.42, 'dim');
             T(L.core, -4650, 480, 'many users,', f * 0.8, 'dim', 'start');
             T(L.core, -4650, 700, 'one batch', f * 0.8, 'dim', 'start');
           },
@@ -355,7 +357,7 @@
         {
           name: 'Agent', title: 'The agent', more: 16,
           frame: [-14400, -4300, 20000, 10100],
-          text: 'Add the <strong>user</strong> and the <strong>tools</strong>: files, a terminal, the web, and MCP servers. The model asks for a tool, the harness runs it, and the result goes back into the context. This loop is an <strong>agent</strong>. Inside it, the same small neuron repeats billions of times.',
+          text: 'Add the <strong>user</strong> and the <strong>tools</strong>: files, a terminal, the web, and MCP servers. The model asks for a tool, the harness runs it, and the harness adds the result to the context. This loop is an <strong>agent</strong>. Inside it, the same small neuron repeats billions of times.',
           build(L, s, f) {
             C(L.core, -12600, -900, 650, 'person');
             E(L.core, 'path', { d: 'M-13700 900 Q-13700 -100 -12600 -100 Q-11500 -100 -11500 900 Z', class: 'person' });

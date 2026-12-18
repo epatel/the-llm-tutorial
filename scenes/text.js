@@ -214,7 +214,7 @@
       pos.forEach((p) => { p.x = 20 + (p.x - 20) * scale; p.w *= scale; p.cx = p.x + p.w / 2; });
       const arcsG = G(svg), wordsG = G(svg);
       const wEls = words.map((w, i) => {
-        const g = G(wordsG, { class: 'attn-w', 'data-i': i, style: 'cursor:pointer' });
+        const g = G(wordsG, { class: 'attn-w', 'data-i': i, style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': `Show what "${w}" attends to` });
         const r = E(g, 'rect', { x: pos[i].x, y: 165, width: pos[i].w, height: 34, rx: 7, class: 'sc-chip' });
         T(g, pos[i].cx, 187, w, 'sc-mono');
         const n = T(g, pos[i].cx, 220, '', 'sc-small');
@@ -252,11 +252,14 @@
         });
       }
       function setQ(i) { q = i; mode = 0; draw(1); }
-      svg.addEventListener('click', (e) => {
-        const g = e.target.closest('.attn-w');
-        if (!g) return;
+      function pick(g) {
         const i = +g.dataset.i; const at = order.indexOf(i); oi = at >= 0 ? at : 0;
         custom = i; S.restart();
+      }
+      svg.addEventListener('click', (e) => { const g = e.target.closest('.attn-w'); if (g) pick(g); });
+      svg.addEventListener('keydown', (e) => {
+        const g = e.target.closest('.attn-w');
+        if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g); }
       });
       let custom = null;
       return {

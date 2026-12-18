@@ -688,6 +688,8 @@
       .sc-rel { stroke: var(--pos); stroke-width: 2.5; }
       .sc-rel.ghost { stroke-dasharray: 6 5; stroke: var(--grad); }
       .sc-ring { fill: none; stroke: var(--grad); stroke-width: 2.5; }
+      .attn-w:focus { outline: none; }
+      .attn-w:focus-visible rect { stroke: var(--pos); stroke-width: 3; }
       .sc-arc { fill: none; stroke: var(--pos); stroke-linecap: round; transition: stroke-width .2s; }
       .sc-arc.flow { stroke-dasharray: 6 14; }
       .sc-band { fill: var(--bg-elev); stroke: var(--border); }
@@ -1322,7 +1324,7 @@ repeat:
                 <tbody>
                   <tr><td><strong>Time to first token</strong> (TTFT)</td><td>The wait until the answer starts. The prefill phase controls it. A long prompt gives a longer wait.</td></tr>
                   <tr><td><strong>Tokens per second</strong></td><td>The speed of the decode phase. Memory bandwidth usually limits it.</td></tr>
-                  <tr><td><strong>Input and output tokens</strong></td><td>APIs count them separately. Output tokens usually cost more, because each one needs a forward pass.</td></tr>
+                  <tr><td><strong>Input and output tokens</strong></td><td>APIs count them separately. Output tokens usually cost more. The model reads the input in one parallel pass, but it makes the output one token at a time, and this uses the GPU less efficiently.</td></tr>
                   <tr><td><strong>Batching</strong></td><td>The server runs many requests at the same time on one GPU. This makes the cost per token lower.</td></tr>
                   <tr><td><strong>Streaming</strong></td><td>The server sends each token when it is ready. The user sees the answer grow.</td></tr>
                 </tbody>
@@ -1383,16 +1385,19 @@ repeat:
 }`)}
 
             <h3>Step 2: the model asks for a tool</h3>
-            <p>If the model decides that it needs a tool, it writes a tool call instead of a final answer. The API marks the reason for the stop.</p>
+            <p>If the model decides that it needs a tool, it writes a tool call instead of a final answer. This is the API response. Its <code>stop_reason</code> field tells why the model stopped.</p>
             ${codeBlock('json', `{
+  "type": "message",
   "role": "assistant",
-  "stop_reason": "tool_use",
   "content": [
     { "type": "text", "text": "I will read the config file first." },
     { "type": "tool_use", "id": "toolu_01", "name": "read_file",
       "input": { "path": "config.yaml" } }
-  ]
+  ],
+  "stop_reason": "tool_use"
 }`)}
+
+            <p>The harness adds only the <code>role</code> and the <code>content</code> of this response to the conversation history. Fields such as <code>stop_reason</code> belong to the response, not to the message.</p>
 
             <h3>Step 3: the harness runs the tool and returns the result</h3>
             ${codeBlock('json', `{

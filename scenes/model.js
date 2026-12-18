@@ -340,8 +340,10 @@
         ball.setAttribute('cx', X(wv)); ball.setAttribute('cy', Y(f(wv)) - (hop || 0));
       }
       function drawHist() {
-        const m = Math.max(...losses.filter(isFinite).slice(0, 30), 2);
-        hist.setAttribute('points', losses.slice(0, 30).map((l, i) => `${545 + i * 5},${130 - (Math.min(l, m) / m) * 75}`).join(' '));
+        const fin = losses.filter(isFinite);
+        const m = Math.max(...fin.slice(0, 40), 2);
+        const dx = 140 / Math.max(10, fin.length - 1);
+        hist.setAttribute('points', fin.map((l, i) => `${545 + i * dx},${130 - (Math.min(l, m) / m) * 75}`).join(' '));
         readout.textContent = `step ${n}  w = ${isFinite(w) ? w.toFixed(3) : '∞'}`;
         readout2.textContent = `loss = ${isFinite(f(w)) ? f(w).toFixed(3) : '∞'}`;
       }
@@ -370,7 +372,7 @@
           return [{
             label: `step ${n + 1}`,
             say: `At w = ${fmt(a)} the slope is ${fmt(grad)}. The loss goes down to the ${dir}, so w moves ${dir}: w − ${lr().toFixed(2)} × (${fmt(grad)}) = <strong>${fmt(b)}</strong>.${extra}`,
-            dur: 1300, hold: n < 3 ? 1500 : 600,
+            dur: n < 4 ? 1300 : 500, hold: n < 4 ? 1500 : 120,
             enter() { addTrail(a); },
             frame(e, t) {
               const show = sub(t, 0, 0.35);
@@ -389,7 +391,8 @@
               ball.setAttribute('opacity', wv > -3 && wv < 9 ? 1 : 0);
               if (t >= 1) {
                 w = b; n++; losses.push(f(b)); drawHist();
-                if (!isFinite(w) || Math.abs(w) > 1e4 || n > 60) { done = true; S.say(`After ${n} steps the weight is out of control. The training <strong>diverged</strong>. Use a smaller learning rate.`); }
+                if (!isFinite(w) || Math.abs(w) > 1e4) { done = true; S.say(`After ${n} steps the weight is out of control. The training <strong>diverged</strong>. Use a smaller learning rate.`); }
+                else if (n >= 200) { done = true; S.say(`After ${n} steps the weight is ${fmt(w)}, near the minimum but not at it. The learning rate is very small, so the training is <strong>slow</strong>.`); }
                 else if (Math.abs(w - 3) < 0.005) { done = true; S.say(`After ${n} steps the weight is at the minimum. The training <strong>converged</strong>. Try another learning rate.`); }
                 else if (Math.abs(w - 3) > 30) { done = true; S.say(`After ${n} steps the weight is far outside the plot. The training <strong>diverged</strong>. Each step made the loss larger.`); }
               }
